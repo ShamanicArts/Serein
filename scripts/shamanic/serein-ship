@@ -14,7 +14,8 @@ cd "$REPO"
 SHA=$(git rev-parse --short=8 HEAD); DIRTY=$(git diff --quiet HEAD || echo -dirty)
 START=$(date +%s)
 CARGO_BUILD_JOBS=8 RUSTC_WRAPPER= SEREIN_CARGO_PROFILE=$PROFILE CARGO_TARGET_DIR="$REPO/target" \
-  taskset -c 16-23 nice -n 19 cargo xtask package --format appimage
+  systemd-run --user --scope --quiet --collect -p MemoryMax="${SEREIN_SHIP_MEM:-12G}" -p MemorySwapMax=0 \
+    -p AllowedCPUs=16-23 nice -n 19 cargo xtask package --format appimage
 IMG=$(ls -t dist/serein-*-Linux-X64.AppImage | head -1)
 echo "built $IMG in $(( $(date +%s) - START ))s"
 [ $INSTALL = 1 ] || exit 0

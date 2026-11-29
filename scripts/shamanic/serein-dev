@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# serein-dev: run Lucas's Serein fork from source and relaunch it on every save.
+# Dev builds use their own profile (~/.local/share/serein-development) and their own
+# single-instance socket, so they run beside the installed Serein.
+#   serein-dev            your dev account (sign in once in the dev window)
+#   serein-dev --demo     built-in demo data, no Discord login
+#   serein-dev --relax    experimental: Relax JIT hot patching (heavy, see docs)
+# Every build runs nice 19 on CPUs 16-23 inside a memory-capped scope, so it can be
+# killed but can never push systemd-oomd onto your browser or engine.
+set -uo pipefail
+REPO=${SEREIN_REPO:-$HOME/Projects/serein-shamanic}
+STATE=$HOME/.local/state/serein-shamanic; mkdir -p "$STATE"
+MEM=${SEREIN_DEV_MEM:-10G}
+DEMO=(); RELAX=0
+for a in "$@"; do case $a in --demo) DEMO=(--demo);; --relax) RELAX=1;; *) echo "unknown: $a"; exit 2;; esac; done
+cd "$REPO"
+export RUSTC_WRAPPER= CARGO_TARGET_DIR="$REPO/target" CARGO_BUILD_JOBS=6
+# Line tables only + unpacked debuginfo: a UI edit rebuilds in ~45 s instead of ~100 s.
+export CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_DEV_SPLIT_DEBUGINFO=unpacked
+cap() { systemd-run --user --scope --quiet --collect -p MemoryMax="$MEM" -p MemorySwapMax=0 \
+          -p AllowedCPUs=16-23 nice -n 19 "$@"; }
+if [ $RELAX = 1 ]; then
+  MEM=${SEREIN_DEV_MEM:-14G}
+  exec systemd-run --user --scope --quiet --collect -p MemoryMax="$MEM" -p MemorySwapMax=0 \
+    -p AllowedCPUs=16-23 nice -n 19 ~/.local/share/warmap/relax/target/release/relax run --agent --allow-c \
+    serein --features demo -- "${DEMO[@]}"
+fi
+APP=""; trap '[ -n "$APP" ] && kill "$APP" 2>/dev/null; exit 0' INT TERM EXIT
+build() { local s=$(date +%s%3N); cap cargo build -q -p serein --features demo 2>&1 | grep -E "^(error|warning: unused)" -A6 | head -60
+          local rc=${PIPESTATUS[0]}; local ms=$(( $(date +%s%3N) - s )); echo "serein-dev: build $([ $rc = 0 ] && echo ok || echo FAILED) in $((ms/1000)).$((ms%1000/100))s"; return $rc; }
+launch() { [ -n "$APP" ] && { kill "$APP" 2>/dev/null; wait "$APP" 2>/dev/null; }
+           "$CARGO_TARGET_DIR/debug/serein" "${DEMO[@]}" >>"$STATE/dev-app.log" 2>&1 & APP=$!; echo "serein-dev: running pid $APP"; }
+build && launch
+while inotifywait -qq -r -e close_write,moved_to,create --include '\.(rs|toml|ftl|json|svg|png)$' \
+      apps crates vendor assets 2>/dev/null; do
+  sleep 0.3   # let editors finish multi-file saves
+  build && launch
+done
