@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# serein-ship: build Lucas's fork (shamanic/main or the current branch) into an AppImage
+# and install it as ~/Applications/Serein.AppImage. The previous image stays as rollback.
+# Usage: serein-ship [--no-install] [--release]   (--release = upstream fat-LTO profile)
+set -euo pipefail
+REPO=${SEREIN_REPO:-$HOME/Projects/serein-shamanic}
+APPS=$HOME/Applications
+STATE=$HOME/.local/state/serein-shamanic
+PROFILE=shamanic; INSTALL=1
+for a in "$@"; do case $a in --no-install) INSTALL=0;; --release) PROFILE=release;; *) echo "unknown: $a"; exit 2;; esac; done
+mkdir -p "$STATE"
+exec 9>"$STATE/build.lock"; flock -n 9 || { echo "another Serein build is running"; exit 1; }
+cd "$REPO"
+SHA=$(git rev-parse --short=8 HEAD); DIRTY=$(git diff --quiet HEAD || echo -dirty)
+START=$(date +%s)
+CARGO_BUILD_JOBS=8 RUSTC_WRAPPER= SEREIN_CARGO_PROFILE=$PROFILE CARGO_TARGET_DIR="$REPO/target" \
+  taskset -c 16-23 nice -n 19 cargo xtask package --format appimage
+IMG=$(ls -t dist/serein-*-Linux-X64.AppImage | head -1)
+echo "built $IMG in $(( $(date +%s) - START ))s"
+[ $INSTALL = 1 ] || exit 0
+mkdir -p "$APPS"
+DEST="$APPS/serein-shamanic-$(date +%Y%m%d-%H%M)-$SHA$DIRTY.AppImage"
+cp "$IMG" "$DEST"; chmod 755 "$DEST"
+PREV=$(readlink "$APPS/Serein.AppImage" || true)
+[ -n "$PREV" ] && echo "$PREV" > "$STATE/previous-appimage"
+ln -sfn "$(basename "$DEST")" "$APPS/Serein.AppImage"
+echo "installed $DEST (launcher: $APPS/Serein.AppImage; previous: ${PREV:-none})"
+# keep only the 3 newest fork images (never touches non-fork images)
+ls -t "$APPS"/serein-shamanic-*.AppImage 2>/dev/null | tail -n +4 | while read -r old; do
+  [ "$(readlink -f "$APPS/Serein.AppImage")" = "$(readlink -f "$old")" ] || rm -f -- "$old"; done
+if pgrep -f '/usr/bin/serein$' >/dev/null || pgrep -x serein >/dev/null; then
+  echo "Serein is running: quit and reopen it to use the new build."; fi

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# serein-rollback: point the launcher back at the previous AppImage (default: upstream nightly).
+set -euo pipefail
+APPS=$HOME/Applications; STATE=$HOME/.local/state/serein-shamanic
+T=${1:-$(cat "$STATE/previous-appimage" 2>/dev/null || ls -t "$APPS"/serein-v*-Linux-X64.AppImage | head -1)}
+T=$(basename "$T"); [ -f "$APPS/$T" ] || { echo "no $APPS/$T"; exit 1; }
+ln -sfn "$T" "$APPS/Serein.AppImage"; echo "launcher -> $T"
