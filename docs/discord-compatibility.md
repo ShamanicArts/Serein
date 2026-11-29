@@ -2241,8 +2241,8 @@ matrix and range (BT.2020 gets its matrix only, no HDR tone mapping)
 Windows attachments still use the RGB32 reader; Windows live pictures stay NV12.
 
 Unsupported containers/codecs show an error inside the player with the existing
-download/open actions in the context menu. Limits are 100 MiB encoded, two hours, 1920 pixels per side and
-1920x1080 total pixels, and mono/stereo audio up to 96 kHz. Rotated portrait video uses
+download/open actions in the context menu. Limits are 500 MiB encoded, 12 hours, 3840 pixels per side and
+3840×2160 total pixels, and mono/stereo audio up to 96 kHz. Rotated portrait video uses
 the same pixel budget.
 Only an explicit attachment Play starts decoding; leaving its visible message (unless
 fullscreen) or channel, hiding the app, logout, replacement or cancellation stops that player. Embeds with web

@@ -497,7 +497,7 @@ last ui pass's shapes without running the ui again (wgpu renderer; unverified on
 until input, a state change or a visible seek bar asks for a pass. Stream and camera pictures
 are still copied on every platform.
 
-Codec profiles, hardware capabilities, the 100 MiB encoded attachment limit and the two-hour
+Codec profiles, hardware capabilities, the 500 MiB encoded attachment limit and the 12-hour
 duration limit still apply. Supporting a source does not promise native-resolution rendering
 or a particular frame rate. Live screen sharing has its separate existing limits.
 
@@ -507,14 +507,18 @@ WebM, MOV and MP4 codecs unavailable in the native inline decoder can use an ins
 FFmpeg from `/opt/homebrew/bin`, `/usr/local/bin`, or `/usr/bin`. Nothing is installed
 automatically. The helper must include H.264 (`libx264`) and AAC encoding; converted
 video plays through the existing native controls. Conversion may take up to two
-minutes before playback and is limited to 100 MiB input/output, the same bounded playback surface and two hours.
+minutes before playback and is limited to 100 MiB input/output, the same bounded playback surface and 12 hours.
 Native format failures during opening or playback retry conversion once, resuming at
 the last displayed position. A decoder that cannot produce a bounded native picture can also use this
 downscaling path. AAC track timestamps need not use the audio sample rate
 as their timescale. Missing FFmpeg or conversion failures appear in the video card. Linux and Windows
 continue to use their installed native codecs. This optional fallback is not bundled
 in release packages; actual codec coverage depends on the local FFmpeg build.
-Windows passes MPEG-4/MOV and WebM/Matroska attachments to Media Foundation, and Linux passes them to GStreamer's `decodebin`; a recognized container can still fail when its video or audio codec is not installed.
+Windows passes MPEG-4/MOV, WebM/Matroska, AVI and FLV attachments to Media Foundation, and Linux passes them to GStreamer's `decodebin`; a recognized container can still fail when its video or audio codec is not installed. A container that does not report a duration can still play; seeking stays disabled until a duration is known.
+Linux attachment playback skips NVIDIA's `nvcodec` decoders, which outrank `avdec_h264`; several
+inline videos starting together hung the NVIDIA driver and froze the X11 desktop on a GTX 750 Ti
+(driver 580). Attachments use the next ranked decoder, such as libav or VA-API. Live streams and
+camera video keep their existing hardware decoding.
 
 ## HEIC still images
 

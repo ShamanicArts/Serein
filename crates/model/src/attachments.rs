@@ -4,6 +4,11 @@ use serde::{Deserialize, Serialize};
 
 pub const MAX_ATTACHMENTS: usize = 10;
 pub const MAX_ATTACHMENT_BYTES: usize = 64 * 1024;
+/// Largest attachment Serein will play or download. Matches Discord Nitro's upload cap.
+/// Playback itself range-reads, so this is an admission bound, not a memory allocation.
+pub const MAX_MEDIA_FILE_BYTES: u64 = 500 * 1024 * 1024;
+/// Longest attachment duration kept in message metadata and admitted for playback.
+pub const MAX_MEDIA_DURATION_MS: u32 = 12 * 60 * 60 * 1000;
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Attachment {
 	pub id: Id,
@@ -132,7 +137,8 @@ pub fn valid_attachments(attachments: &[Attachment]) -> bool {
 		&& attachment_bytes(attachments) <= MAX_ATTACHMENT_BYTES
 		&& attachments.iter().all(|a| {
 			a.waveform.len() <= 256
-				&& a.duration_ms.is_none_or(|duration| duration <= 600_000)
+				&& a.duration_ms
+					.is_none_or(|duration| duration <= MAX_MEDIA_DURATION_MS)
 				&& a.filename.len() <= 1024
 				&& a.description.as_ref().is_none_or(|s| s.len() <= 4096)
 				&& a.content_type.as_ref().is_none_or(|s| s.len() <= 128)
@@ -248,6 +254,25 @@ mod audio_tests {
 				assert_eq!(file.is_image(), image);
 			}
 		}
+	}
+
+	#[test]
+	fn long_audio_metadata_is_admitted() {
+		let file = Attachment {
+			id: Id(1),
+			filename: "mix.mp3".into(),
+			description: None,
+			content_type: Some("audio/mpeg".into()),
+			size: 32,
+			media: EmbedMedia::default(),
+			spoiler: false,
+			duration_ms: Some(2 * 60 * 60 * 1000),
+			waveform: Vec::new(),
+		};
+		assert!(valid_attachments(&[file.clone()]));
+		let mut too_long = file;
+		too_long.duration_ms = Some(MAX_MEDIA_DURATION_MS.saturating_add(1));
+		assert!(!valid_attachments(&[too_long]));
 	}
 }
 #[derive(Default)]

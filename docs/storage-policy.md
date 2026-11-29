@@ -582,7 +582,7 @@ Join/leave feedback retains at most 64 remote user IDs (512 bytes plus fixed fla
 for the one live call, with no allocation or persisted membership history.
 
 Explicit media clipboard copies (September 13) reuse the bounded attachment
-download worker. One original video, at most 100 MiB, remains in a randomized
+download worker. One original video, at most 500 MiB, remains in a randomized
 `serein-clipboard-*` OS temporary directory while its file clipboard entry is
 usable. The next media copy, logout, or normal exit releases it; pasting requires
 the app to remain open. Image staging files are removed after decoding. All file
@@ -876,7 +876,7 @@ The owner explicitly withdrew the no-storage policy on 2026-09-09. Local files, 
 | Messages | 500 per window, at most 20 stored channel windows globally, 48 MiB estimated text/metadata; SQLite main database capped at 64 MiB. A window that reaches its channel's first message also stores that message ID, so the channel introduction can show with the cached window | Oldest touched channel evicted transactionally, with its first-message ID |
 | Avatar, server-icon, profile-banner and message-preview PNGs | Account subdirectory beneath the selected application-data root's `avatars`; media defaults to 1 GiB / 4096 files per account (owner presets 256 MiB–4 GiB), shared artwork (emoji, badges, server tags and icons, role icons, decorations, nameplates) to 128 MiB / 4096 files in `artwork/` (presets 64–512 MiB), 90 days since last use by default (presets 7–365), at most 2 MiB per preview (512 KiB for icons/avatars) | Clear cache, per-partition clear in Settings › Storage, or account logout; versioned avatar/icon/banner keys and hashed media-source keys separate changed images |
 | Selected profile metadata | One session-memory record, at most 64 KiB; profile response body at most 256 KiB | Closing/changing the profile, session reset or logout; no SQLite profile table |
-| Explicit attachment downloads | User-selected destination, 1 byte through 100 MiB per original file; one active dialog/transfer; randomized sibling partial while writing | Cancel/error removes the partial when possible; completed downloads remain user-owned outside cache cleanup |
+| Explicit attachment downloads | User-selected destination, 1 byte through 500 MiB per original file; one active dialog/transfer; randomized sibling partial while writing | Cancel/error removes the partial when possible; completed downloads remain user-owned outside cache cleanup |
 | Selected upload source | Up to ten session-only paths (4096 encoded bytes each), filenames (256 UTF-8 bytes each) and size/modified metadata; 500,000,000 bytes total, read in 64 KiB chunks | Removal, send completion/failure, cancellation or session teardown; sources are never copied to recovery/cache files or deleted |
 | Drafts | 64 globally, at most 2 MiB content; each draft at most 8192 UTF-8 bytes | Clear draft, confirmed send, or account logout |
 | Appearance | One application-wide SQLite row: Light or Dark; absent means System | Select System to remove the override; retained across account logout |
@@ -1391,12 +1391,12 @@ retains bounded validated attachment URL metadata; no account credential is sent
 The credential-free reader refuses redirects and content encoding and validates
 each response against the declared attachment length. The player has no separate
 20 MiB encoded-file ceiling; the shared original-attachment URL validator still
-requires at most 100 MiB, and nonzero lengths must fit the platform's address space. Reads
+requires at most 500 MiB, and nonzero lengths must fit the platform's address space. Reads
 use one 16 KiB HTTP range cache with a 15-second request timeout. The server must
 support ranges for files larger than that cache. Audio stays in RAM: one second
 of stereo f32 PCM (at most 768,000 bytes), bounded decoder/transport buffers,
 an Ogg header prefix of at most 256 KiB and packets of at most 1 MiB. The existing
-64 MiB cumulative decoded-sample and ten-minute limits remain, mono/stereo at
+12-hour duration limit remains, mono/stereo at
 8–96 kHz; these do not allocate a whole decoded clip. MP3 ID3 tags are skipped
 without decoding; WAV metadata is removed before demuxing. No media files or playback preferences
 are persisted. Playback stops when its card leaves view, the attachment changes,
@@ -1540,7 +1540,7 @@ There is no status history. Demo changes never publish, persist, or call Discord
 Native video decoding is memory-only. One lazy worker handles the latest requested attachment,
 with a replaceable pending request and cancellation fencing. The network source retains
 up to eight 256 KiB ranges (2 MiB, including an in-flight range); responses are checked for exact range/total/body lengths and reject
-redirects and content encoding. Encoded attachment size is capped at 100 MiB.
+redirects and content encoding. Encoded attachment size is capped at 500 MiB.
 Source resolution is negotiated separately from the playback surface: larger sources are scaled
 by the native backend before entering application queues. This does not increase the decoded
 frame budgets. macOS reuses one additional bounded NV12 destination for native scaling;

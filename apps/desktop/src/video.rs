@@ -228,8 +228,10 @@ impl Video {
 				if seconds.is_finite()
 					&& let Some(s) = &self.session
 				{
-					s.seek
-						.store((seconds.clamp(0., 7200.) * 1000.) as u64, Ordering::Release);
+					s.seek.store(
+						(seconds.clamp(0., platform::video::MAX_SECONDS) * 1000.) as u64,
+						Ordering::Release,
+					);
 					self.wake_worker();
 				}
 			}
@@ -243,8 +245,11 @@ impl Video {
 		ctx: &eframe::egui::Context,
 		demo: bool,
 	) -> Result<(), &'static str> {
-		if !attachment.is_video() || attachment.size == 0 || attachment.size > 100 * 1024 * 1024 {
-			return Err("Video preview limit: 100 MiB");
+		if !attachment.is_video()
+			|| attachment.size == 0
+			|| attachment.size > model::MAX_MEDIA_FILE_BYTES
+		{
+			return Err("Video preview limit: 500 MiB");
 		}
 		let url = if demo {
 			None
@@ -324,7 +329,7 @@ impl Video {
 		demo: bool,
 	) {
 		let id = attachment.id;
-		if attachment.size == 0 || attachment.size > 100 * 1024 * 1024 {
+		if attachment.size == 0 || attachment.size > model::MAX_MEDIA_FILE_BYTES {
 			player.poster_failed(id);
 			return;
 		}
