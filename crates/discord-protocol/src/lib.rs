@@ -2024,7 +2024,7 @@ impl MemberItem {
 					clients: presence
 						.as_ref()
 						.filter(|p| p.status != "offline")
-						.map_or_default(PresenceDto::clients),
+						.map(PresenceDto::clients).unwrap_or_default(),
 					status: presence.and_then(|p| match p.status.as_str() {
 						"online" | "idle" | "dnd" | "offline" => Some(p.status),
 						_ => None,
