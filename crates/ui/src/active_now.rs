@@ -279,7 +279,8 @@ mod tests {
 	#[test]
 	fn groups_only_friends_by_channel_and_counts_everyone() {
 		let mut state = state();
-		// 1001 and 1002 are friends; 5000 is a stranger; Id(1) is the account itself.
+		// 1001 (Robin) and 1002 (Casey) are friends, listed by name; 5000 is a stranger and
+		// Id(1) is the account itself.
 		state.voice.roster = vec![entry(1001, 25), entry(1002, 25), entry(5000, 25), entry(1, 25)];
 		let spots = spots(&state);
 		assert_eq!(
@@ -287,7 +288,7 @@ mod tests {
 			vec![Spot {
 				guild: Id(10),
 				channel: Id(25),
-				friends: vec![Id(1001), Id(1002)],
+				friends: vec![Id(1002), Id(1001)],
 				total: 4,
 			}]
 		);

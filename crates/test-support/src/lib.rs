@@ -1562,7 +1562,69 @@ pub fn friends_demo_state() -> State {
 				.collect(),
 		),
 	});
+	seed_friends_in_voice(&mut state);
 	state
+}
+
+/// Friends spread over voice channels of two synthetic servers, for the Active Now column:
+/// three in one room, one in another, and a stranger and the account sharing the first.
+fn seed_friends_in_voice(state: &mut State) {
+	use client_core::voice::{Participant, RosterEntry};
+	state.guilds.push(Guild {
+		banner: None,
+		default_message_notifications: None,
+		stickers: None,
+		emojis: None,
+		id: Id(11),
+		name: "North lab".into(),
+		icon: Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".into()),
+	});
+	state.channels.push(Channel {
+		user_limit: None,
+		slowmode: 0,
+		last_message: None,
+		id: Id(38),
+		guild: Some(Id(11)),
+		parent_id: None,
+		position: 0,
+		name: "Raid night".into(),
+		kind: 2,
+		recipients: vec![],
+		icon: None,
+		member_list_id: None,
+		tags: None,
+		message_count: None,
+	});
+	state
+		.permissions
+		.replace(permission_snapshot(state))
+		.unwrap();
+	state.invalidate_navigation();
+	state.voice.roster = [
+		(1001, 10, 25),
+		(1002, 10, 25),
+		(1003, 10, 25),
+		(5000, 10, 25),
+		(1, 10, 25),
+		(1004, 11, 38),
+	]
+	.into_iter()
+	.map(|(user, guild, channel)| RosterEntry {
+		guild: Id(guild),
+		channel: Id(channel),
+		participant: Participant {
+			user: Id(user),
+			muted: false,
+			deafened: false,
+			server_muted: false,
+			server_deafened: false,
+			video: false,
+			streaming: false,
+		},
+		member: None,
+	})
+	.collect();
+	state.gateway_connected = true;
 }
 
 /// Original offline sticker catalog and one received message, used only by the sticker preview.
