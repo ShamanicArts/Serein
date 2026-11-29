@@ -69,6 +69,14 @@ codegen-units = 1
 strip = "symbols"
 debug = "line-tables-only"
 
+# Shamanic fork: fast local ship builds (`serein-ship`). Thin LTO and parallel codegen
+# trade a few percent of speed for builds in minutes instead of a fat-LTO wait.
+[profile.shamanic]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+incremental = true
+
 # Real-time echo processing must also keep up in otherwise unoptimized dev builds.
 [profile.dev.package.sonora]
 opt-level = 3

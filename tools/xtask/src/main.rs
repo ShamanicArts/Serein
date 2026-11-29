@@ -288,9 +288,12 @@ fn package() -> Result<(), String> {
 			);
 		}
 	};
+	// Shamanic fork: SEREIN_CARGO_PROFILE picks a faster local profile (e.g. `shamanic`).
+	let profile = std::env::var("SEREIN_CARGO_PROFILE").unwrap_or_else(|_| "release".into());
+	let profile_flag = format!("--profile={profile}");
 	let arguments = [
 		"build",
-		"--release",
+		&profile_flag,
 		"--locked",
 		"-p",
 		"serein",
@@ -322,7 +325,7 @@ fn package() -> Result<(), String> {
 	}
 	let source = std::env::var_os("CARGO_TARGET_DIR")
 		.map_or_else(|| PathBuf::from("target"), PathBuf::from)
-		.join("release")
+		.join(&profile)
 		.join(exe);
 	if cfg!(target_os = "macos") {
 		// macOS caches code signatures by inode. Replace the executable rather
