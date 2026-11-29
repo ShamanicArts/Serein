@@ -692,7 +692,7 @@ fn select_release(
 			return Err("The release asset metadata is invalid.".into());
 		}
 		let expected = format!(
-			"https://github.com/ViceVerse-cz/Serein/releases/download/{}/{name}",
+			"https://github.com/ShamanicArts/Serein/releases/download/{}/{name}",
 			release.tag_name
 		);
 		if asset.browser_download_url != expected {
