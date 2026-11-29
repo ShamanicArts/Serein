@@ -501,6 +501,15 @@ impl MessagingUi {
 			self.friend_requests_page(ui, state, commands);
 			return;
 		}
+		// Beside the list, never over it: a page too narrow for both simply omits the column.
+		if ui.available_width() >= crate::active_now::MIN_PAGE_WIDTH {
+			egui::Panel::right("friends-active-now")
+				.resizable(false)
+				.show_separator_line(true)
+				.exact_size(crate::active_now::WIDTH)
+				.frame(egui::Frame::new().inner_margin(egui::Margin::same(16)))
+				.show(ui, |ui| self.active_now_panel(ui, state, commands));
+		}
 		let voice_users = profiles::voice_users(state);
 		let mut selected = None;
 		egui::Frame::new()
