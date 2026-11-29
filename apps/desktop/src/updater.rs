@@ -18,7 +18,9 @@ mod delta;
 #[path = "updater_install.rs"]
 mod install;
 
-const RELEASES: &str = "https://api.github.com/repos/ViceVerse-cz/Serein/releases";
+// Shamanic fork: update only from ShamanicArts/Serein releases so the upstream nightly
+// can never replace a fork build.
+const RELEASES: &str = "https://api.github.com/repos/ShamanicArts/Serein/releases";
 const MAX_METADATA: usize = 2 * 1024 * 1024;
 const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);

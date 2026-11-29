@@ -22,8 +22,8 @@ def update_metadata(version, release_tag):
         raise ValueError("AppImage release tag must match the application version")
     name = f"serein-{release_tag or version}-Linux-X64.AppImage"
     channel = "latest-pre" if "-" in version.split("+", 1)[0] else "latest"
-    information = f"gh-releases-zsync|ViceVerse-cz|Serein|{channel}|serein-*-Linux-X64.AppImage.zsync"
-    url = f"https://github.com/ViceVerse-cz/Serein/releases/download/v{version}/serein-v{version}-Linux-X64.AppImage"
+    information = f"gh-releases-zsync|ShamanicArts|Serein|{channel}|serein-*-Linux-X64.AppImage.zsync"
+    url = f"https://github.com/ShamanicArts/Serein/releases/download/v{version}/serein-v{version}-Linux-X64.AppImage"
     return name, information, url
 
 
@@ -39,8 +39,8 @@ def build(root, version):
         raise ValueError("Run bash packaging/appimage/install-tools.sh first")
     if not shutil.which("file"):
         raise ValueError("The 'file' command is required by appimagetool but was not found in PATH")
-    if not shutil.which("zsyncmake"):
-        raise ValueError("Install zsync to generate AppImage delta-update metadata")
+    # Shamanic fork: local builds may lack zsyncmake; delta metadata is then skipped.
+    has_zsync = bool(shutil.which("zsyncmake"))
     libraries = subprocess.check_output(["ldd", str(root / "serein")], text=True)
     if "not found" in libraries:
         raise ValueError(f"Missing host runtime libraries:\n{libraries}")
@@ -74,7 +74,7 @@ def build(root, version):
         if embedded.strip() != information:
             raise ValueError("AppImage update information did not survive packaging")
         zsync = candidate.with_suffix(".AppImage.zsync")
-        if not zsync.is_file() or not 0 < zsync.stat().st_size <= 16 * 1024 * 1024:
+        if has_zsync and (not zsync.is_file() or not 0 < zsync.stat().st_size <= 16 * 1024 * 1024):
             raise ValueError("AppImage zsync metadata is missing, empty or oversized")
         # Execute only the pinned AppImage runtime's extraction command, not AppRun
         # or the application. Verify actual output rather than trusting staging.
@@ -92,7 +92,8 @@ def build(root, version):
         destination = root / candidate.name
         shutil.copyfile(candidate, destination)
         destination.chmod(0o755)
-        shutil.copyfile(zsync, root / zsync.name)
+        if zsync.is_file():
+            shutil.copyfile(zsync, root / zsync.name)
         print(f"Unsigned AppImage: {destination}; host GTK4/WebKit6 runtime required")
 
 
