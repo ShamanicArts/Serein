@@ -30,13 +30,12 @@ use windows::{
 };
 
 const MAX_BYTES: usize = 16 * 1024 * 1024;
-const MAX_SECONDS: f64 = 2.0 * 60.0 * 60.0;
 const VIDEO: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
 const ALL: u32 = MF_SOURCE_READER_ALL_STREAMS.0 as u32;
 const UNSUPPORTED: &str = "This video format or codec is not supported by Windows.";
 const INVALID: &str = "The video could not be decoded safely.";
 
-use super::{Color, Info, Layout, MAX_FRAME_BYTES, Picture, ReadSeek, Sample};
+use super::{Color, Info, Layout, MAX_FRAME_BYTES, MAX_SECONDS, Picture, ReadSeek, Sample};
 
 // Keep the reader and byte stream ahead of Runtime: COM objects must be released
 // before MFShutdown/CoUninitialize. Rc also makes this actor thread-affine.
@@ -132,16 +131,10 @@ impl Decoder {
 	pub fn open(mut source: Box<dyn ReadSeek>) -> Result<Self, &'static str> {
 		let length = source.seek(SeekFrom::End(0)).map_err(|_| INVALID)?;
 		source.seek(SeekFrom::Start(0)).map_err(|_| INVALID)?;
-		let mut header = [0_u8; 8];
-		source.read_exact(&mut header).map_err(|_| INVALID)?;
-		// Admit only the native MPEG-4/MOV and WebM/Matroska sources. Neither can resolve
-		// external tracks because Media Foundation receives no base URL.
-		let mp4 = matches!(
-			&header[4..],
-			b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide"
-		);
-		let ebml = header[..4] == [0x1a, 0x45, 0xdf, 0xa3];
-		if length < 8 || (!mp4 && !ebml) {
+		let mut header = [0_u8; 12];
+		let got = source.read(&mut header).map_err(|_| INVALID)?;
+		// External tracks cannot be resolved because Media Foundation receives no base URL.
+		if length < 8 || got < 8 || !super::admits_container(&header[..got]) {
 			return Err(UNSUPPORTED);
 		}
 		source.seek(SeekFrom::Start(0)).map_err(|_| INVALID)?;
@@ -365,9 +358,7 @@ impl Decoder {
 				.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION)
 				.map_err(|_| INVALID)?;
 			let duration = u64::try_from(&duration).map_err(|_| INVALID)? as f64 / 10_000_000.0;
-			if duration <= 0.0 || duration > MAX_SECONDS {
-				return Err("Videos longer than two hours are not supported.");
-			}
+			super::check_duration(duration)?;
 			let (display_width, display_height) = if rotation == 90 || rotation == 270 {
 				(height, width)
 			} else {

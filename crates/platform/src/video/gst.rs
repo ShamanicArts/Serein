@@ -4,7 +4,7 @@
 //! The same distributions that ship WebKitGTK for the login page also ship these plugins.
 use super::{
 	Color, INVALID, Info, Layout, MAX_BYTES, MAX_SECONDS, MISSING_DECODER, MISSING_HEVC, Matrix,
-	Picture, ReadSeek, Sample, TOO_LONG, UNSUPPORTED, picture::pack_plane,
+	Picture, ReadSeek, Sample, UNSUPPORTED, picture::pack_plane,
 };
 use gstreamer as gst;
 use gstreamer::prelude::*;
@@ -84,17 +84,12 @@ impl Decoder {
 	) -> Result<Self, &'static str> {
 		let length = source.seek(SeekFrom::End(0)).map_err(|_| INVALID)?;
 		source.seek(SeekFrom::Start(0)).map_err(|_| INVALID)?;
-		let mut header = [0_u8; 8];
-		source.read_exact(&mut header).map_err(|_| INVALID)?;
-		// Admit MPEG-4/QuickTime and WebM/Matroska, matching the Windows decoder.
-		let mp4 = matches!(
-			&header[4..],
-			b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide"
-		);
-		let ebml = header[..4] == [0x1a, 0x45, 0xdf, 0xa3];
-		if length < 8 || (!mp4 && !ebml) {
+		let mut header = [0_u8; 12];
+		let got = source.read(&mut header).map_err(|_| INVALID)?;
+		if length < 8 || got < 8 || !super::admits_container(&header[..got]) {
 			return Err(UNSUPPORTED);
 		}
+		source.seek(SeekFrom::Start(0)).map_err(|_| INVALID)?;
 		gst::init().map_err(|_| UNSUPPORTED)?;
 		let shared = Arc::new(Shared {
 			source: Mutex::new(source),
@@ -220,13 +215,8 @@ impl Decoder {
 		let duration = pipeline
 			.query_duration::<gst::ClockTime>()
 			.map(|d| d.nseconds() as f64 / 1e9)
-			.ok_or(INVALID)?;
-		if !duration.is_finite() || duration <= 0.0 {
-			return Err(INVALID);
-		}
-		if duration > MAX_SECONDS {
-			return Err(TOO_LONG);
-		}
+			.unwrap_or(0.0);
+		super::check_duration(duration)?;
 		let has_audio = has_audio.load(Ordering::Acquire);
 		pipeline
 			.set_state(gst::State::Playing)

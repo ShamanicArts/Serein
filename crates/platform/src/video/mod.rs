@@ -70,7 +70,7 @@ mod gst;
 pub use gst::Decoder;
 
 /// Longest attachment any backend plays inline.
-pub const MAX_SECONDS: f64 = 2.0 * 60.0 * 60.0;
+pub const MAX_SECONDS: f64 = 12.0 * 60.0 * 60.0;
 /// Largest compressed sample, or decoded YUV frame, any backend accepts.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 /// Largest decoded RGB frame: 4K at four bytes per pixel, plus a decoder's aligned surface
@@ -81,7 +81,7 @@ pub const INVALID: &str = "The video could not be decoded safely.";
 /// A live decoder queue is full; the access unit was not accepted but the decoder is healthy.
 pub const BUSY: &str = "The video decoder is falling behind.";
 pub const TOO_LARGE: &str = "This video could not be scaled for inline playback.";
-pub const TOO_LONG: &str = "Videos longer than two hours are not supported.";
+pub const TOO_LONG: &str = "Videos longer than 12 hours are not supported.";
 /// The system has no decoder for the video track; installing one fixes playback.
 pub const MISSING_HEVC: &str = "This video uses H.265 (HEVC), and no H.265 decoder is installed. Install one for GStreamer (for example gst-libav with a full FFmpeg) to play it here.";
 pub const MISSING_DECODER: &str = "No decoder for this video's codec is installed. Install the matching GStreamer plugin to play it here.";
@@ -163,6 +163,31 @@ pub fn playback_dimensions(width: u32, height: u32) -> Result<(u32, u32), &'stat
 	Ok(fitted)
 }
 
+/// Admit a container from its leading bytes: MPEG-4/QuickTime, WebM/Matroska, AVI, or FLV.
+/// The decoder still has to understand the tracks; this only skips obvious non-media files.
+pub fn admits_container(header: &[u8]) -> bool {
+	if header.len() < 8 {
+		return false;
+	}
+	matches!(
+		&header[4..8],
+		b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide"
+	) || header[..4] == [0x1a, 0x45, 0xdf, 0xa3]
+		|| header[..3] == *b"FLV"
+		|| (header.len() >= 12 && header[..4] == *b"RIFF" && &header[8..12] == b"AVI ")
+}
+
+/// Zero duration means the container did not report one; playback can still start.
+pub fn check_duration(duration: f64) -> Result<(), &'static str> {
+	if !duration.is_finite() || duration < 0.0 {
+		return Err(INVALID);
+	}
+	if duration > MAX_SECONDS {
+		return Err(TOO_LONG);
+	}
+	Ok(())
+}
+
 /// Rotate a packed RGBA frame clockwise by a quarter-turn multiple; returns the new dimensions.
 pub(crate) fn rotate_rgba(
 	rgba: &[u8],
@@ -224,6 +249,24 @@ mod tests {
 	}
 
 	#[test]
+	fn container_admission_accepts_known_headers_and_rejects_short_or_unknown() {
+		assert!(admits_container(b"....ftyp...."));
+		assert!(admits_container(&[0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]));
+		assert!(admits_container(b"FLV\x01\x05\x00\x00\x00"));
+		assert!(admits_container(b"RIFF\x00\x00\x00\x00AVI "));
+		assert!(!admits_container(b"RIFF\x00\x00\x00\x00WAVE"));
+		assert!(!admits_container(b"notmedia"));
+		assert!(!admits_container(b"short"));
+	}
+
+	fn check_duration_allows_unknown_and_rejects_too_long_or_invalid() {
+		assert!(check_duration(0.0).is_ok());
+		assert!(check_duration(MAX_SECONDS).is_ok());
+		assert_eq!(check_duration(MAX_SECONDS + 1.0), Err(TOO_LONG));
+		assert_eq!(check_duration(f64::NAN), Err(INVALID));
+		assert_eq!(check_duration(-1.0), Err(INVALID));
+	}
+
 	fn rotation_and_bounds() {
 		assert!(check_dimensions(3840, 2160).is_ok());
 		assert!(check_dimensions(2160, 3840).is_ok());

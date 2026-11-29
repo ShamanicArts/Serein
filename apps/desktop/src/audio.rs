@@ -25,11 +25,12 @@ use tokio::sync::{Notify, watch};
 // Whole-file fixture helpers are bounded separately from the streaming player.
 #[cfg(any(test, all(debug_assertions, feature = "demo")))]
 const MAX_FIXTURE_BYTES: usize = 20 * 1024 * 1024;
+#[cfg(any(test, all(debug_assertions, feature = "demo")))]
 const MAX_SAMPLES: usize = 64 * 1024 * 1024 / size_of::<f32>();
-const MAX_SECONDS: u64 = 600;
+const MAX_SECONDS: u64 = platform::video::MAX_SECONDS as u64;
 const NO_SEEK: u64 = u64::MAX;
 const INVALID: &str = "Unsupported or damaged audio; download to play externally";
-const TOO_LARGE: &str = "Audio preview limit: 64 MiB decoded, 10 minutes";
+const TOO_LARGE: &str = "Audio preview limit: 12 hours";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum State {
@@ -412,6 +413,9 @@ fn decode(mut bytes: Vec<u8>, current: &impl Fn() -> bool) -> Result<Pcm, &'stat
 		&mut |samples, channels, rate, _| {
 			pcm.channels = channels;
 			pcm.rate = rate;
+			if pcm.samples.len() + samples.len() > MAX_SAMPLES {
+				return Err(TOO_LARGE);
+			}
 			pcm.samples.extend(samples.iter().map(|sample| {
 				if sample.is_finite() {
 					sample.clamp(-1.0, 1.0)
@@ -457,7 +461,7 @@ pub(super) fn decode_stream(
 	{
 		return Err(INVALID);
 	}
-	let max_samples = MAX_SAMPLES.min(rate as usize * channels * MAX_SECONDS as usize);
+	let max_samples = rate as usize * channels * MAX_SECONDS as usize;
 	if track
 		.num_frames
 		.is_some_and(|frames| frames > (max_samples / channels) as u64)
@@ -519,7 +523,8 @@ pub(super) fn decode_stream(
 			break;
 		};
 		packets += 1;
-		if packets > 100_000 || packet.data.len() > 1024 * 1024 {
+		// ~200 packets/s at 5 ms covers the duration cap with headroom for small frames.
+		if packets > MAX_SECONDS as usize * 200 || packet.data.len() > 1024 * 1024 {
 			return Err(TOO_LARGE);
 		}
 		if packet.track_id != track_id {
@@ -915,7 +920,7 @@ fn check_large_attachment_admission() {
 			}
 		}
 	}
-	for size in [0, 100 * 1024 * 1024 + 1] {
+	for size in [0, model::MAX_MEDIA_FILE_BYTES + 1] {
 		attachment.size = size;
 		assert!(
 			audio

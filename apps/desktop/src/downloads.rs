@@ -12,7 +12,7 @@ use std::{
 };
 use tokio::sync::{Notify, watch};
 
-const MAX_BYTES: u64 = 100 * 1024 * 1024;
+const MAX_BYTES: u64 = model::MAX_MEDIA_FILE_BYTES;
 const MAX_EMBED_BYTES: u64 = 16 * 1024 * 1024;
 const DOWNLOAD_EDGE: u32 = 2048;
 /// A filtered network resets some fresh connections. Nothing reaches the destination before a
