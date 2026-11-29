@@ -1,8 +1,8 @@
 #![allow(clippy::items_after_test_module)]
 //! Native egui views; emits commands without owning transports or session credentials.
 mod account_badge;
-mod active_now;
 mod account_menu;
+mod active_now;
 mod archives;
 mod audio;
 mod badges;

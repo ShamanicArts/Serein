@@ -74,9 +74,9 @@ pub(crate) fn spots(state: &State) -> Vec<Spot> {
 	let mut spots: Vec<_> = channels.into_values().collect();
 	for spot in &mut spots {
 		spot.friends.sort_by_cached_key(|id| {
-			state
-				.friend(*id)
-				.map_or_else(String::new, |user| state.user_display_name(user).to_lowercase())
+			state.friend(*id).map_or_else(String::new, |user| {
+				state.user_display_name(user).to_lowercase()
+			})
 		});
 		spot.friends.dedup();
 	}
@@ -170,7 +170,10 @@ impl MessagingUi {
 									ui.label(
 										RichText::new(crate::i18n::translate_args(
 											"friends-active-now-more",
-											&[("count", &(spot.friends.len() - MAX_NAMED).to_string())],
+											&[(
+												"count",
+												&(spot.friends.len() - MAX_NAMED).to_string(),
+											)],
 										))
 										.size(12.0)
 										.color(colors.muted),
@@ -235,13 +238,9 @@ impl MessagingUi {
 				.layout(egui::Layout::left_to_right(egui::Align::Center)),
 		);
 		text.add(
-			egui::Label::new(
-				RichText::new(name)
-					.size(14.0)
-					.color(colors.text_strong),
-			)
-			.truncate()
-			.selectable(false),
+			egui::Label::new(RichText::new(name).size(14.0).color(colors.text_strong))
+				.truncate()
+				.selectable(false),
 		);
 		self.profile.person_click(ui, &response, None, user);
 	}
@@ -281,7 +280,12 @@ mod tests {
 		let mut state = state();
 		// 1001 (Robin) and 1002 (Casey) are friends, listed by name; 5000 is a stranger and
 		// Id(1) is the account itself.
-		state.voice.roster = vec![entry(1001, 25), entry(1002, 25), entry(5000, 25), entry(1, 25)];
+		state.voice.roster = vec![
+			entry(1001, 25),
+			entry(1002, 25),
+			entry(5000, 25),
+			entry(1, 25),
+		];
 		let spots = spots(&state);
 		assert_eq!(
 			spots,
@@ -308,5 +312,54 @@ mod tests {
 		state.gateway_connected = true;
 		state.voice.roster = vec![entry(5000, 25)];
 		assert!(spots(&state).is_empty());
+	}
+
+	fn page_text(width: f32, state: &mut State) -> Vec<String> {
+		let mut view = MessagingUi::default();
+		let ctx = egui::Context::default();
+		// The first frame only measures, so read the second.
+		let mut texts = Vec::new();
+		for _ in 0..2 {
+			let output = ctx.run_ui(
+				egui::RawInput {
+					screen_rect: Some(egui::Rect::from_min_size(
+						egui::Pos2::ZERO,
+						vec2(width, 700.0),
+					)),
+					..Default::default()
+				},
+				|ui| view.friends_page(ui, state, &mut vec![]),
+			);
+			texts = output
+				.shapes
+				.iter()
+				.filter_map(|shape| match &shape.shape {
+					egui::Shape::Text(text) => {
+						Some(text.galley.text().replace(['\u{2068}', '\u{2069}'], ""))
+					}
+					_ => None,
+				})
+				.collect();
+			output.drop_without_applying_deltas();
+		}
+		texts
+	}
+
+	#[test]
+	fn column_shows_cards_beside_a_wide_page_and_hides_on_a_narrow_one() {
+		// The fixture's own roster: three friends in one room, one in another server.
+		let mut state = test_support::friends_demo_state();
+		let wide = page_text(MIN_PAGE_WIDTH + 200.0, &mut state);
+		assert!(wide.iter().any(|t| t == "Active Now"));
+		assert!(wide.iter().any(|t| t == "hangout in Synthetic workspace"));
+		assert!(wide.iter().any(|t| t == "Raid night in North lab"));
+		let narrow = page_text(MIN_PAGE_WIDTH - 200.0, &mut state);
+		assert!(!narrow.iter().any(|t| t == "Active Now"));
+		// With nobody in voice the wide page keeps the column and says so.
+		state.voice.roster.clear();
+		let empty = page_text(MIN_PAGE_WIDTH + 200.0, &mut state);
+		assert!(empty.iter().any(|t| t == "Active Now"));
+		assert!(empty.iter().any(|t| t == "It’s quiet for now…"));
+		assert!(!empty.iter().any(|t| t == "Join voice"));
 	}
 }
