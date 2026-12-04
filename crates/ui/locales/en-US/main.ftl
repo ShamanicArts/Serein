@@ -10,6 +10,7 @@ section-customization = Customization
 page-account = My Account
 page-profile = Profile
 page-general = General
+page-network = Network
 page-appearance = Appearance
 page-chat = Chat
 page-messaging-permissions = Messaging Permissions
@@ -24,6 +25,7 @@ page-themes = Themes
 description-account = The Discord account signed in on this device.
 description-profile = Choose how you appear across Discord.
 description-general = Startup, window and graphics behavior on this device.
+description-network = Proxy and DPI bypass for Serein's own connections on this device.
 description-appearance = Theme, colours, window effects and layout.
 description-chat = How messages, media, links and scrolling behave.
 description-messaging-permissions = Control who can contact you and how messages are filtered.
@@ -96,6 +98,8 @@ your-account = Your account
 reconnecting = Reconnecting…
 hide-chat = Hide chat
 show-chat = Show chat
+guild-folders-mentions-above = Jump to unread mentions above
+guild-folders-mentions-below = Jump to unread mentions below
 settings-text-sizes = Text size
 settings-text-size-chat = Chat messages
 settings-text-size-channels = Channel list
@@ -993,8 +997,6 @@ extensions-ui-composer-menu-tools = Tools
 # Context: consent_modal
 extensions-ui-consent-modal-allow-every-listed-permission-to-continue = Allow every listed permission to continue.
 # Context: consent_modal
-extensions-ui-consent-modal-allow-this-extension-to = Allow this extension to
-# Context: consent_modal
 extensions-ui-consent-modal-by = by
 # Context: consent_modal
 extensions-ui-consent-modal-cancel = Cancel
@@ -1021,11 +1023,9 @@ extensions-ui-consent-modal-view-source = View source
 # Context: details_modal
 extensions-ui-details-modal-author = Author
 # Context: details_modal
-extensions-ui-details-modal-capabilities = Capabilities
+extensions-ui-details-modal-capabilities = Permissions
 # Context: details_modal
 extensions-ui-details-modal-disable = Disable extension
-# Context: details_modal
-extensions-ui-details-modal-enable-to-use-tools = Enable this extension to use its settings and tools.
 # Context: details_modal
 extensions-ui-details-modal-license = License
 # Context: details_modal
@@ -1043,22 +1043,63 @@ extensions-ui-details-modal-review-enable = Review & enable
 # Context: details_modal
 extensions-ui-details-modal-retry-cleanup = Retry cleanup
 # Context: details_modal
-extensions-ui-details-modal-settings-and-tools = Settings & tools
-# Context: details_modal
 extensions-ui-details-modal-version = Version
+# Context: plugin catalog
+extensions-ui-section-available = Available
+# Context: copy_emoji_markup tweak
+emoji-copy-markup = Copy emoji markup
+# Context: reverse_image_search tweak
+attachments-search-image-with = Search image with
+# Context: plugin settings
+extensions-ui-settings-title = { $name } settings
+# Context: plugin settings
+extensions-ui-settings-open = Settings
+# Context: plugin settings
+extensions-ui-settings-loading = Loading settings…
+# Context: plugin settings
+extensions-ui-settings-failed = These settings could not be loaded.
+# Context: plugin settings
+extensions-ui-settings-retry = Try again
+# Context: plugin settings
+extensions-ui-settings-placement = Placement
+# Context: consent_modal
+extensions-ui-consent-modal-allowed-count = { $granted } of { $total } allowed
+# Context: plugin catalog
+extensions-ui-status-disabled = Not enabled
+# Context: plugin catalog
+extensions-ui-details-modal-information = Information
+# Context: plugin catalog
+extensions-ui-details-modal-size = Download size
+# Context: plugin catalog
+extensions-ui-details-modal-checksum = SHA-256
+# Context: plugin catalog
+extensions-ui-details-modal-source = Source code
+# Context: plugin catalog
+extensions-ui-tag-appearance = Appearance
+# Context: plugin catalog
+extensions-ui-tag-voice = Voice
+# Context: plugin catalog
+extensions-ui-tag-messages = Messages
+# Context: plugin catalog
+extensions-ui-tag-composer = Composer
+# Context: plugin catalog
+extensions-ui-tag-servers = Servers
+# Context: plugin catalog
+extensions-ui-tag-friends = Friends
+# Context: plugin catalog
+extensions-ui-tag-notifications = Notifications
+# Context: plugin catalog
+extensions-ui-tag-activity = Activity
+# Context: plugin catalog
+extensions-ui-tag-network = Network
+# Context: plugin catalog
+extensions-ui-tag-menus = Menus
+# Context: plugin catalog
+extensions-ui-tag-utility = Utility
 # Context: preview_image
 extensions-ui-preview-image-preview = Preview
 # Context: preview_image
 extensions-ui-preview-image-view-preview = View preview
-# Context: preview_modal
-extensions-ui-preview-modal-close-preview = Close preview
-# Context: preview_modal
-extensions-ui-preview-modal-creator-preview = Creator preview
-# Context: preview_modal
-extensions-ui-preview-modal-example-deleted-message-appearance = Example deleted-message appearance
-# Context: preview_modal
-extensions-ui-preview-modal-selecting-artwork-sends-it-as-an-image-attachment = Selecting artwork sends it as an image attachment.
-extensions-ui-preview-modal-unavailable-artwork-falls-back-to-images = Unavailable emoji and stickers fall back to image attachments.
 # Context: settings
 extensions-ui-settings-no-extensions-yet = No extensions yet
 # Context: settings
@@ -1099,8 +1140,6 @@ extensions-ui-theme-preview-bar-theme-preview = Theme preview
 extensions-ui-toolbar-checking-for-packages-and-updates = Checking for packages and updates
 # Context: toolbar
 extensions-ui-toolbar-clear-search = Clear search
-# Context: toolbar
-extensions-ui-toolbar-dismiss = Dismiss
 # Context: toolbar
 extensions-ui-toolbar-import-theme = Import theme…
 # Context: toolbar
@@ -2158,6 +2197,30 @@ profile-edit-show-saved-in-preview = Saved in preview
 profile-edit-show-saving-profile = Saving profile…
 # Context: show
 profile-edit-show-you-have-unsaved-changes = You have unsaved changes.
+# Context: server_profile
+profile-edit-scope-main = Main Profile
+profile-edit-scope-server = Per-server Profiles
+profile-edit-server-choose-server = Choose a server
+profile-edit-server-no-servers = No servers yet
+profile-edit-server-no-servers-detail = Join a server to customize a per-server profile.
+profile-edit-server-nickname = Server nickname
+profile-edit-server-nickname-hint = Leave blank to use your display name.
+profile-edit-server-nickname-no-permission = You don't have permission to change your nickname in this server.
+profile-edit-server-picture = Server avatar
+profile-edit-server-picture-remove-hint = Your server avatar will fall back to your main picture when you save.
+profile-edit-server-pronouns-hint = Leave blank to use your main profile pronouns.
+profile-edit-server-about-me-hint = Leave blank to use your main About Me.
+profile-edit-server-nitro-hint = Server avatars, pronouns, and About Me may require Nitro on Discord.
+profile-edit-server-loading = Loading your server profile…
+profile-edit-server-reload = Reload server profile
+profile-edit-server-saving = Saving server profile…
+profile-edit-server-saved = Server profile saved
+profile-edit-server-reconnect = Reconnect to save your server profile.
+profile-edit-server-invalid = Check character limits and remove control characters. A nickname cannot contain only spaces.
+profile-edit-server-discard-title = Discard unsaved server profile changes?
+profile-edit-server-discard-detail = Switching servers will discard your unsaved edits on the current server.
+profile-edit-server-discard-confirm = Discard & switch
+profile-edit-server-discard-cancel = Keep editing
 
 ## crates/ui/src/profiles.rs
 # Context: activity_card
@@ -2203,6 +2266,8 @@ profiles-more-menu-copy-webhook-id = Copy webhook ID
 # Context: more_menu
 profiles-more-menu-edit-friend-nickname = Edit Friend Nickname
 # Context: more_menu
+profiles-more-menu-edit-main-profile = Edit main profile
+# Context: more_menu
 profiles-more-menu-mute = Mute
 # Context: more_menu
 profiles-more-menu-mute-this-direct-message-s-notifications-until-you-unmute-it = Mute this direct message's notifications until you unmute it.
@@ -2229,6 +2294,8 @@ profiles-show-about-me = ABOUT ME
 profiles-show-copy-webhook-id = Copy webhook ID
 # Context: show
 profiles-show-edit-profile = Edit profile
+# Context: show
+profiles-show-edit-server-profile = Edit server profile
 # Context: show
 profiles-show-loading-profile = Loading profile…
 # Context: show
@@ -4684,6 +4751,18 @@ lib-composer-onboarding-rules-pending = Accept this server's rules to start chat
 lib-composer-onboarding-incomplete = Finish joining this server to unlock more channels.
 # Context: composer
 lib-composer-onboarding-complete = Complete Onboarding
+# Context: composer
+lib-composer-no-permission = You don't have permission to send messages in this channel.
+# Context: composer
+lib-composer-timed-out = You're timed out and can't send messages in this server until it ends.
+# Context: composer
+lib-composer-verify-phone = You must have a verified phone on your Discord account before you can send messages in this server.
+# Context: composer
+lib-composer-verify-email = You must verify your email before you can send messages in this server.
+# Context: composer
+lib-composer-account-age = Your account must be registered on Discord for at least { $minutes } minutes to send messages in this server.
+# Context: composer
+lib-composer-member-age = You must be a member for at least { $minutes } minutes to send messages in this server.
 profiles-message-placeholder = Message @{ $user }
 profiles-message-send = Send message
 profiles-message-open-chat = Open chat
@@ -5308,6 +5387,69 @@ group-add-subtitle = Choose a friend to add to this group.
 group-add-full = This group has reached the 10-person limit.
 group-add-confirm = Add Friend
 
+## Settings > Network
+network-mode-group = Connection
+network-mode-label = Route
+network-mode-direct = Direct
+network-mode-direct-description = Connect without a proxy. Proxy environment variables are ignored.
+network-mode-system = System proxy
+network-mode-system-description = Use the HTTP_PROXY, HTTPS_PROXY and ALL_PROXY environment variables. PAC files are not supported.
+network-mode-auto = Automatic
+network-mode-auto-description = At startup, try a direct connection, then the DPI bypass, then a Cloudflare WARP proxy that is already running.
+network-mode-dpi = DPI bypass
+network-mode-dpi-description = Split the TLS ClientHello and resolve names over HTTPS, inside Serein only. No drivers or admin rights needed.
+network-mode-warp = Cloudflare WARP
+network-mode-warp-description = Use WARP's local proxy mode. Set WARP to proxy mode yourself; Serein never changes it.
+network-mode-custom = Custom proxy
+network-mode-custom-description = Use a SOCKS5 or HTTP(S) proxy.
+network-auto-group = Automatic check
+network-auto-status = Status
+network-auto-recheck-action = Check again
+network-probe-idle = Not checked yet.
+network-probe-checking = Checking how to reach Discord…
+network-probe-direct = Connected directly.
+network-probe-dpi = Connected with the DPI bypass ({ $size } B fragments).
+network-probe-warp = Connected through Cloudflare WARP.
+network-probe-failed = The check could not reach Discord on any route. Serein keeps the route it was using, or Direct if there was none.
+network-dpi-group = DPI bypass
+network-dpi-split = Split TLS ClientHello
+network-dpi-split-description = Send the first TLS handshake in two records and TCP segments. This can get past some SNI filters but does not hide the server name.
+network-dpi-chunk = First fragment size
+network-dpi-chunk-description = Bytes in the first fragment, 1 to 64. 2 B works with most providers.
+network-doh-enabled = DNS over HTTPS
+network-doh-description = Resolve names over encrypted HTTPS instead of your provider's DNS.
+network-doh-url = DNS over HTTPS server
+network-doh-url-description = Leave empty to use Cloudflare (1.1.1.1).
+network-proxy-group = Proxy
+network-proxy-url = Proxy address
+network-warp-url-description = Leave empty for WARP's default, socks5h://127.0.0.1:40000.
+network-proxy-url-description = socks5h://, socks5://, http:// or https:// with a host and port. Add a username and password below.
+network-auth-group = Proxy authentication
+network-auth-username = Username
+network-auth-password = Password
+network-auth-save = Save credentials
+network-auth-remove = Remove credentials
+network-auth-plain-http = An http:// proxy receives the password unencrypted. Use https:// to encrypt it.
+network-auth-apply-first = Apply the proxy address before saving credentials.
+network-auth-ready = Credentials are saved in your system's credential store.
+network-auth-store-unavailable = The system credential store is unavailable. Proxy requests are paused until it works or you remove the credentials.
+network-auth-store-failed = The system credential store could not be updated. Proxy requests are paused; try again.
+network-auth-demo = Demo mode does not read or save credentials.
+network-auth-busy = Wait for the current credential change to finish.
+network-auth-invalid = Use a username of 1 to 256 bytes without a colon and a password up to 1024 bytes, without control characters. SOCKS5 allows at most 255 bytes each and needs a password.
+network-apply = Apply
+network-revert = Revert
+network-isolation-note = Only Serein's own connections use this route. Other apps and your system network settings are not changed. Voice and video media still use direct UDP.
+network-error-too-long = The address is too long.
+network-error-chunk = The fragment size must be between 1 and 64 bytes.
+network-error-proxy-missing = Enter a proxy address.
+network-error-proxy-invalid = Enter a proxy address like socks5h://127.0.0.1:1080, without a path or credentials.
+network-error-proxy-scheme = Use socks5://, socks5h://, http:// or https://.
+network-error-proxy-port = The port must be between 1 and 65535.
+network-error-doh = The DNS over HTTPS server must start with https://.
+network-error-saved = The saved network settings are invalid. Discord requests are paused until you apply new settings.
+network-error-relay = Serein could not start its local proxy relay and keeps retrying. Discord requests fail until it starts; choose Direct to connect without it.
+network-captcha-unavailable = The network route is not usable yet, so the verification page was not opened. Check the Network settings and try again.
 # Context: folded_messages
 timeline-folded-blocked-messages =
     { $count ->

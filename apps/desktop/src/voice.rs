@@ -39,7 +39,8 @@ fn microphone_muted(state: &State, call: &voice::Call, ui: &ui::MessagingUi) -> 
 			call.channel,
 			ui.voice_push_to_talk,
 			ui.voice_ptt_active,
-		) || call.server_muted
+		)
+		|| call.server_muted
 		|| call.deafened
 		|| call.server_deafened
 		|| (ui.voice_push_to_talk && !ui.voice_ptt_active)
@@ -682,7 +683,8 @@ impl Voice {
 								call.phase,
 								Phase::Connecting
 									| Phase::ConnectingTransport
-									| Phase::Discovering | Phase::Securing
+									| Phase::Discovering
+									| Phase::Securing
 							)
 					})
 			});
@@ -705,11 +707,10 @@ impl Voice {
 					call.channel == live.channel
 						&& call.request == live.request
 						&& call.phase != Phase::Failed
-				}) && live
-				.negotiation
-				.as_ref()
-				.is_some_and(|pending| pending.accepts_confirmation(*channel, *request, *revision))
-			{
+				})
+				&& live.negotiation.as_ref().is_some_and(|pending| {
+					pending.accepts_confirmation(*channel, *request, *revision)
+				}) {
 				live.negotiation = None; // Zeroize the extra negotiation credentials now.
 				live.audio
 					.set_ready(negotiated_media(true, live.media_ready));
@@ -724,10 +725,11 @@ impl Voice {
 					call.channel == live.channel
 						&& call.request == live.request
 						&& call.phase != Phase::Failed
-				}) && live
-				.negotiation
-				.as_ref()
-				.is_some_and(|pending| pending.changed(event))
+				})
+				&& live
+					.negotiation
+					.as_ref()
+					.is_some_and(|pending| pending.changed(event))
 		});
 		if restart {
 			let pending = self.live.as_mut().unwrap().negotiation.take();
@@ -812,7 +814,8 @@ impl Voice {
 				negotiation_revision,
 			} if *request == pending.request && *channel == pending.channel => {
 				pending.negotiation_revision = *negotiation_revision;
-				let Some(endpoint) = endpoint.take() else {
+				let Some(endpoint) = endpoint.take().filter(|value| !value.trim().is_empty())
+				else {
 					pending.server = None;
 					let _ = token.take();
 					return None;
@@ -820,8 +823,23 @@ impl Voice {
 				let Some(token) = token.take() else {
 					return Some("Discord omitted the voice connection token");
 				};
+				let has_scheme = endpoint.contains("://");
+				let has_slash = endpoint.contains('/');
+				let has_query = endpoint.contains('?');
+				let discord_media = endpoint.contains(".discord.media");
+				let len = endpoint.len();
 				pending.server = Some((token, endpoint));
-				note(Level::Info, "voice server received", &[]);
+				note(
+					Level::Info,
+					"voice server received",
+					&[
+						("len", len.into()),
+						("has_scheme", has_scheme.into()),
+						("has_slash", has_slash.into()),
+						("has_query", has_query.into()),
+						("discord_media", discord_media.into()),
+					],
+				);
 			}
 			_ => {}
 		}
@@ -1262,17 +1280,25 @@ impl Voice {
 				.set_gain(ui.voice_gain.input_percent, ui.voice_gain.output_percent);
 			let user_volumes = ui.voice_user_volumes();
 			let stream_volume = ui.voice_stream_volume();
+			let output_volume = ui.voice_gain.output_percent;
 			let activity_threshold_db = ui
 				.voice_processing
 				.effective()
 				.sensitivity_db
 				.unwrap_or(-70);
+			let microphone = ui.voice_microphone_quality;
+			let channel_bitrate = state
+				.channel(call.channel)
+				.and_then(|channel| channel.bitrate);
 			live.controls.send_if_modified(|control| {
 				if control.muted == muted
 					&& control.deafened == deafened
 					&& control.user_volumes == user_volumes
 					&& control.stream_volume == stream_volume
+					&& control.output_volume == output_volume
 					&& control.activity_threshold_db == activity_threshold_db
+					&& control.microphone == microphone
+					&& control.channel_bitrate == channel_bitrate
 				{
 					false
 				} else {
@@ -1280,7 +1306,10 @@ impl Voice {
 					control.deafened = deafened;
 					control.user_volumes = user_volumes;
 					control.stream_volume = stream_volume;
+					control.output_volume = output_volume;
 					control.activity_threshold_db = activity_threshold_db;
+					control.microphone = microphone;
+					control.channel_bitrate = channel_bitrate;
 					true
 				}
 			});
@@ -1525,7 +1554,8 @@ impl Voice {
 					Some(live) => live.audio.is_ready(),
 					None => state.demo,
 				},
-			) && let Some(own) = state.user.as_ref()
+			)
+			&& let Some(own) = state.user.as_ref()
 			&& !ui.voice_speaking.contains(&own.id)
 		{
 			ui.voice_speaking.push(own.id);
@@ -2052,6 +2082,10 @@ impl Voice {
 			deafened: false,
 			user_volumes: ui.voice_user_volumes(),
 			stream_volume: ui.voice_stream_volume(),
+			output_volume: ui.voice_gain.output_percent,
+			microphone: ui.voice_microphone_quality,
+			// Set from the call's channel on the next control update, before media flows.
+			channel_bitrate: None,
 		});
 		let remote_video: Arc<std::sync::Mutex<RemotePictures>> =
 			Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -2264,11 +2298,21 @@ pub fn debug_mic_preview_check() {
 		view.voice_processing.effective().suppression,
 		model::voice_settings::NoiseSuppression::RnNoise
 	);
+	// Preferences from before the setting follow the channel bitrate.
+	assert_eq!(
+		view.voice_microphone_quality,
+		model::voice_settings::MicrophoneQuality::Channel
+	);
 	view.voice_processing.custom.sensitivity_db = Some(-63);
+	view.voice_microphone_quality = model::voice_settings::MicrophoneQuality::Maximum;
 	preferences.observe(&view);
 	let saved = serde_json::to_string(&preferences.current).unwrap();
 	let restored: local_store::AppPreferences = serde_json::from_str(&saved).unwrap();
 	assert_eq!(restored.voice_processing, Some(view.voice_processing));
+	assert_eq!(
+		restored.voice_microphone_quality,
+		model::voice_settings::MicrophoneQuality::Maximum
+	);
 	assert!(restored.is_valid());
 	let mut voice = Voice::default();
 	view.voice_preview_requested = true;

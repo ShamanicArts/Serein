@@ -113,6 +113,19 @@ button open the file chooser when files can be attached. Right-click and keyboar
 activation (Enter or Space) still open the add menu; if only polls are available,
 a click opens the menu as before. Nothing is uploaded or sent without the usual
 user actions.
+`clean_outgoing_links` (Preview) removes known tracking parameters (`utm_*`, `fbclid`,
+`gclid`, `si` and similar, plus a few site-specific ones) from `http`/`https` links in a
+message as you send it. Code spans and blocks are left alone, the list is built into
+Serein and works offline, and the cleaned text is what is sent and kept in the row.
+`anonymous_upload_names` (Preview) renames each file as it is attached to a random
+name of letters and digits, keeping its extension and any spoiler marking. The original
+name is never sent.
+`copy_emoji_markup` (Preview) adds "Copy emoji markup" to the context menu of emoji
+picker cells and reaction chips. It copies `<:name:id>` (or `<a:name:id>`) for custom
+emoji and the character itself for standard emoji.
+`reverse_image_search` (Preview) adds "Search image with" entries (Google Lens, Bing,
+Yandex, TinEye, SauceNAO) to image context menus. Choosing one opens that site in the
+browser with the image's public link; nothing is fetched by Serein or the plugin.
 
 Closing a result discards its pending app/draft proposal. It does not undo
 storage or appearance updates already accepted from that invocation. A panel's
@@ -1002,33 +1015,6 @@ fetch the caller's URL directly. Metadata or artwork failures clear the outgoing
 custom activity and report an error; users can revise and reapply. Button/text/
 image links and other rich fields depend on Discord's handling of this unofficial
 client. See the [Custom Rich Presence example](../extensions/plugins/custom-rpc).
-
-### API proxy (preview)
-
-Declare `api_proxy` and optionally `storage`; other capabilities and surfaces
-beyond `panel`/`activation` are rejected. This special plugin has a device-wide
-prelogin scope, survives account logout, and cannot access account data.
-
-Return `ApiProxyOutput { api_proxy: Some(ApiProxyConfig::Url { url }), ..Default::default() }`
-from an explicit Apply action, or restore the saved setting during activation.
-Its flattened `output: Output` field carries the usual panel/storage values;
-use `export!(handle)` for the Wasm exports.
-`ApiProxyConfig::Direct` removes proxy routing; `Automatic` selects environment proxy
-configuration (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, lowercase equivalents and
-`NO_PROXY`), with direct routing when none are configured. OS proxy settings and
-PAC discovery are unsupported. The wire shape is `{"api_proxy":{"mode":"url","url":"http://127.0.0.1:8080"}}`,
-`{"api_proxy":{"mode":"automatic"}}`, or `{"api_proxy":{"mode":"direct"}}`.
-Omitting `api_proxy` leaves the current routing unchanged. Use the SDK's
-`ApiProxyConfig::validate()` before returning user input. The host independently
-validates output and consent.
-
-Only the Discord REST API is affected. Gateway, CDN, media and calls keep their
-existing transports. Custom HTTP/HTTPS origins are capped at 2048 bytes and cannot
-contain credentials, a non-root path, a query or a fragment. HTTP Basic proxy authentication is configured separately in Serein's host-managed
-masked form and OS credential store; it never enters Wasm input or plugin storage.
-SOCKS and PAC are unsupported. Saved invalid configuration should trap during
-activation rather than silently return Direct; the host then blocks initial API
-routing and preserves an already configured route during reload.
 
 ### Start screen (preview)
 

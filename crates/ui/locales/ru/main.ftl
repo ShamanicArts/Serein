@@ -10,6 +10,7 @@ section-customization = Кастомизация
 page-account = Аккаунт
 page-profile = Профиль
 page-general = Общие
+page-network = Сеть
 page-appearance = Оформление
 page-chat = Чат
 page-messaging-permissions = Разрешения на сообщения
@@ -24,6 +25,7 @@ page-themes = Темы
 description-account = Учётная запись Discord, в которую выполнен вход на этом устройстве.
 description-profile = Выберите, как вы будете выглядеть в Discord.
 description-general = Запуск, поведение окон и графики на этом устройстве.
+description-network = Прокси и обход DPI для собственных подключений Serein на этом устройстве.
 description-appearance = Тема, цвета, оконные эффекты и макет.
 description-chat = Как ведут себя сообщения, медиа, ссылки и прокрутка.
 description-messaging-permissions = Кто может с вами связаться и как фильтруются сообщения.
@@ -96,6 +98,8 @@ your-account = Ваш аккаунт
 reconnecting = Повторное подключение…
 hide-chat = Скрыть чат
 show-chat = Показать чат
+guild-folders-mentions-above = Перейти к непрочитанным упоминаниям выше
+guild-folders-mentions-below = Перейти к непрочитанным упоминаниям ниже
 settings-text-sizes = Размер текста
 settings-text-size-chat = Сообщения чата
 settings-text-size-channels = Список каналов
@@ -982,8 +986,6 @@ extensions-ui-composer-menu-tools = Инструменты
 # Context: consent_modal
 extensions-ui-consent-modal-allow-every-listed-permission-to-continue = Чтобы продолжить, предоставьте все перечисленные разрешения.
 # Context: consent_modal
-extensions-ui-consent-modal-allow-this-extension-to = Разрешить этому расширению
-# Context: consent_modal
 extensions-ui-consent-modal-by = от
 # Context: consent_modal
 extensions-ui-consent-modal-cancel = Отмена
@@ -1010,7 +1012,6 @@ extensions-ui-consent-modal-view-source = Открыть исходный код
 extensions-ui-details-modal-author = Автор
 extensions-ui-details-modal-capabilities = Возможности
 extensions-ui-details-modal-disable = Отключить расширение
-extensions-ui-details-modal-enable-to-use-tools = Включите расширение, чтобы пользоваться его настройками и инструментами.
 extensions-ui-details-modal-license = Лицензия
 extensions-ui-details-modal-no-capabilities = Возможности не запрошены.
 extensions-ui-details-modal-no-description = Описание отсутствует.
@@ -1019,21 +1020,63 @@ extensions-ui-details-modal-package-information-and-native-tools = Сведен�
 extensions-ui-details-modal-plugin-id = ID плагина
 extensions-ui-details-modal-review-enable = Проверить и включить
 extensions-ui-details-modal-retry-cleanup = Повторить очистку
-extensions-ui-details-modal-settings-and-tools = Настройки и инструменты
 extensions-ui-details-modal-version = Версия
+# Context: plugin catalog
+extensions-ui-section-available = Доступные
+# Context: copy_emoji_markup tweak
+emoji-copy-markup = Копировать разметку эмодзи
+# Context: reverse_image_search tweak
+attachments-search-image-with = Найти изображение в
+# Context: plugin settings
+extensions-ui-settings-title = Настройки { $name }
+# Context: plugin settings
+extensions-ui-settings-open = Настройки
+# Context: plugin settings
+extensions-ui-settings-loading = Загрузка настроек…
+# Context: plugin settings
+extensions-ui-settings-failed = Не удалось загрузить эти настройки.
+# Context: plugin settings
+extensions-ui-settings-retry = Повторить
+# Context: plugin settings
+extensions-ui-settings-placement = Размещение
+# Context: consent_modal
+extensions-ui-consent-modal-allowed-count = Разрешено { $granted } из { $total }
+# Context: plugin catalog
+extensions-ui-status-disabled = Не включено
+# Context: plugin catalog
+extensions-ui-details-modal-information = Информация
+# Context: plugin catalog
+extensions-ui-details-modal-size = Размер загрузки
+# Context: plugin catalog
+extensions-ui-details-modal-checksum = SHA-256
+# Context: plugin catalog
+extensions-ui-details-modal-source = Исходный код
+# Context: plugin catalog
+extensions-ui-tag-appearance = Внешний вид
+# Context: plugin catalog
+extensions-ui-tag-voice = Голос
+# Context: plugin catalog
+extensions-ui-tag-messages = Сообщения
+# Context: plugin catalog
+extensions-ui-tag-composer = Поле ввода
+# Context: plugin catalog
+extensions-ui-tag-servers = Серверы
+# Context: plugin catalog
+extensions-ui-tag-friends = Друзья
+# Context: plugin catalog
+extensions-ui-tag-notifications = Уведомления
+# Context: plugin catalog
+extensions-ui-tag-activity = Активность
+# Context: plugin catalog
+extensions-ui-tag-network = Сеть
+# Context: plugin catalog
+extensions-ui-tag-menus = Меню
+# Context: plugin catalog
+extensions-ui-tag-utility = Утилиты
 # Context: preview_image
 extensions-ui-preview-image-preview = Предпросмотр
 # Context: preview_image
 extensions-ui-preview-image-view-preview = Открыть предпросмотр
-# Context: preview_modal
-extensions-ui-preview-modal-close-preview = Закрыть предпросмотр
-# Context: preview_modal
-extensions-ui-preview-modal-creator-preview = Предпросмотр для автора
-# Context: preview_modal
-extensions-ui-preview-modal-example-deleted-message-appearance = Пример отображения удалённого сообщения
-# Context: preview_modal
-extensions-ui-preview-modal-selecting-artwork-sends-it-as-an-image-attachment = Выбранное изображение отправляется как вложение.
-extensions-ui-preview-modal-unavailable-artwork-falls-back-to-images = Недоступные эмодзи и стикеры отправляются как вложения с изображениями.
 # Context: settings
 extensions-ui-settings-no-extensions-yet = Расширений пока нет
 # Context: settings
@@ -1074,8 +1117,6 @@ extensions-ui-theme-preview-bar-theme-preview = Предпросмотр тем�
 extensions-ui-toolbar-checking-for-packages-and-updates = Проверка пакетов и обновлений
 # Context: toolbar
 extensions-ui-toolbar-clear-search = Очистить поиск
-# Context: toolbar
-extensions-ui-toolbar-dismiss = Закрыть
 # Context: toolbar
 extensions-ui-toolbar-import-theme = Импортировать тему…
 # Context: toolbar
@@ -2130,6 +2171,30 @@ profile-edit-show-saved-in-preview = Сохранено в предпросмо�
 profile-edit-show-saving-profile = Сохранение профиля…
 # Context: show
 profile-edit-show-you-have-unsaved-changes = У вас есть несохранённые изменения.
+# Context: server_profile
+profile-edit-scope-main = Основной профиль
+profile-edit-scope-server = Профили серверов
+profile-edit-server-choose-server = Выберите сервер
+profile-edit-server-no-servers = Пока нет серверов
+profile-edit-server-no-servers-detail = Присоединитесь к серверу, чтобы настроить профиль для него.
+profile-edit-server-nickname = Никнейм на сервере
+profile-edit-server-nickname-hint = Оставьте поле пустым, чтобы использовать отображаемое имя.
+profile-edit-server-nickname-no-permission = У вас нет прав на изменение никнейма на этом сервере.
+profile-edit-server-picture = Аватар на сервере
+profile-edit-server-picture-remove-hint = При сохранении аватар на сервере вернётся к основному.
+profile-edit-server-pronouns-hint = Оставьте поле пустым, чтобы использовать местоимения основного профиля.
+profile-edit-server-about-me-hint = Оставьте поле пустым, чтобы использовать основное описание «Обо мне».
+profile-edit-server-nitro-hint = Аватар, местоимения и раздел «Обо мне» для отдельного сервера могут требовать Nitro в Discord.
+profile-edit-server-loading = Загрузка профиля сервера…
+profile-edit-server-reload = Обновить профиль сервера
+profile-edit-server-saving = Сохранение профиля сервера…
+profile-edit-server-saved = Профиль сервера сохранён
+profile-edit-server-reconnect = Подключитесь повторно, чтобы сохранить профиль сервера.
+profile-edit-server-invalid = Проверьте ограничения длины и удалите управляющие символы. Никнейм не может состоять только из пробелов.
+profile-edit-server-discard-title = Отменить несохранённые изменения профиля сервера?
+profile-edit-server-discard-detail = Переключение сервера удалит несохранённые правки для текущего сервера.
+profile-edit-server-discard-confirm = Отменить и переключить
+profile-edit-server-discard-cancel = Продолжить редактирование
 
 ## crates/ui/src/profiles.rs
 # Context: activity_card
@@ -2175,6 +2240,8 @@ profiles-more-menu-copy-webhook-id = Копировать ID вебхука
 # Context: more_menu
 profiles-more-menu-edit-friend-nickname = Изменить никнейм друга
 # Context: more_menu
+profiles-more-menu-edit-main-profile = Изменить основной профиль
+# Context: more_menu
 profiles-more-menu-mute = Заглушить
 # Context: more_menu
 profiles-more-menu-mute-this-direct-message-s-notifications-until-you-unmute-it = Отключить уведомления этого личного чата, пока вы не включите их снова.
@@ -2201,6 +2268,8 @@ profiles-show-about-me = О ПОЛЬЗОВАТЕЛЕ
 profiles-show-copy-webhook-id = Копировать ID вебхука
 # Context: show
 profiles-show-edit-profile = Изменить профиль
+# Context: show
+profiles-show-edit-server-profile = Изменить профиль сервера
 # Context: show
 profiles-show-loading-profile = Загрузка профиля…
 # Context: show
@@ -4647,6 +4716,18 @@ lib-composer-onboarding-rules-pending = Примите правила серве
 lib-composer-onboarding-incomplete = Завершите вступление, чтобы открыть больше каналов.
 # Context: composer
 lib-composer-onboarding-complete = Завершить знакомство с сервером
+# Context: composer
+lib-composer-no-permission = У вас нет прав на отправку сообщений в этом канале.
+# Context: composer
+lib-composer-timed-out = Вы получили тайм-аут и не можете отправлять сообщения на этом сервере, пока он не закончится.
+# Context: composer
+lib-composer-verify-phone = Чтобы отправлять сообщения на этом сервере, к вашей учётной записи Discord должен быть привязан подтверждённый телефон.
+# Context: composer
+lib-composer-verify-email = Чтобы отправлять сообщения на этом сервере, подтвердите свою электронную почту.
+# Context: composer
+lib-composer-account-age = Чтобы отправлять сообщения на этом сервере, ваша учётная запись должна быть зарегистрирована в Discord не менее { $minutes } минут.
+# Context: composer
+lib-composer-member-age = Чтобы отправлять сообщения на этом сервере, нужно быть участником не менее { $minutes } минут.
 profiles-message-placeholder = Написать @{ $user }
 profiles-message-send = Отправить сообщение
 profiles-message-open-chat = Открыть чат
@@ -5258,6 +5339,71 @@ group-add-title = Добавить друзей в ЛС
 group-add-subtitle = Выберите друга, которого нужно добавить в эту группу.
 group-add-full = Эта группа достигла лимита в 10 человек.
 group-add-confirm = Добавить друга
+
+## Settings > Network
+network-mode-group = Подключение
+network-mode-label = Маршрут
+network-mode-direct = Напрямую
+network-mode-direct-description = Подключение без прокси. Переменные окружения прокси игнорируются.
+network-mode-system = Системный прокси
+network-mode-system-description = Использует переменные окружения HTTP_PROXY, HTTPS_PROXY и ALL_PROXY. Файлы PAC не поддерживаются.
+network-mode-auto = Автоматически
+network-mode-auto-description = При запуске пробует прямое подключение, затем обход DPI, затем уже запущенный прокси Cloudflare WARP.
+network-mode-dpi = Обход DPI
+network-mode-dpi-description = Разделяет TLS ClientHello и разрешает имена через HTTPS, только внутри Serein. Драйверы и права администратора не нужны.
+network-mode-warp = Cloudflare WARP
+network-mode-warp-description = Использует локальный режим прокси WARP. Переключите WARP в режим прокси сами; Serein его никогда не меняет.
+network-mode-custom = Свой прокси
+network-mode-custom-description = Использует прокси SOCKS5 или HTTP(S).
+network-auto-group = Автоматическая проверка
+network-auto-status = Состояние
+network-auto-recheck-action = Проверить снова
+network-probe-idle = Ещё не проверено.
+network-probe-checking = Проверяем, как подключиться к Discord…
+network-probe-direct = Подключено напрямую.
+network-probe-dpi = Подключено с обходом DPI (фрагменты по { $size } B).
+network-probe-warp = Подключено через Cloudflare WARP.
+network-probe-failed = Проверке не удалось подключиться к Discord ни по одному маршруту. Serein сохраняет прежний маршрут, а если его не было — «Напрямую».
+network-dpi-group = Обход DPI
+network-dpi-split = Разделять TLS ClientHello
+network-dpi-split-description = Отправляет первое TLS-рукопожатие двумя записями и сегментами TCP. Это может обойти некоторые фильтры SNI, но не скрывает имя сервера.
+network-dpi-chunk = Размер первого фрагмента
+network-dpi-chunk-description = Число байт в первом фрагменте, от 1 до 64. У большинства провайдеров работает 2 B.
+network-doh-enabled = DNS через HTTPS
+network-doh-description = Разрешает имена через зашифрованный HTTPS вместо DNS вашего провайдера.
+network-doh-url = Сервер DNS через HTTPS
+network-doh-url-description = Оставьте пустым, чтобы использовать Cloudflare (1.1.1.1).
+network-proxy-group = Прокси
+network-proxy-url = Адрес прокси
+network-warp-url-description = Оставьте пустым для адреса WARP по умолчанию: socks5h://127.0.0.1:40000.
+network-proxy-url-description = socks5h://, socks5://, http:// или https:// с хостом и портом. Имя пользователя и пароль укажите ниже.
+network-auth-group = Аутентификация прокси
+network-auth-username = Имя пользователя
+network-auth-password = Пароль
+network-auth-save = Сохранить учётные данные
+network-auth-remove = Удалить учётные данные
+network-auth-plain-http = Прокси http:// получает пароль в незашифрованном виде. Используйте https://, чтобы зашифровать его.
+network-auth-apply-first = Примените адрес прокси, прежде чем сохранять учётные данные.
+network-auth-ready = Учётные данные сохранены в системном хранилище учётных данных.
+network-auth-store-unavailable = Системное хранилище учётных данных недоступно. Запросы через прокси приостановлены, пока оно не заработает или пока вы не удалите учётные данные.
+network-auth-store-failed = Не удалось обновить системное хранилище учётных данных. Запросы через прокси приостановлены; повторите попытку.
+network-auth-demo = В демо-режиме учётные данные не читаются и не сохраняются.
+network-auth-busy = Дождитесь завершения текущего изменения учётных данных.
+network-auth-invalid = Имя пользователя должно занимать от 1 до 256 байт и не содержать двоеточия, пароль — не более 1024 байт; управляющие символы не допускаются. SOCKS5 допускает не более 255 байт для каждого и требует пароль.
+network-apply = Применить
+network-revert = Отменить
+network-isolation-note = Этот маршрут используют только собственные подключения Serein. Другие приложения и сетевые настройки системы не меняются. Голос и видео по-прежнему идут напрямую по UDP.
+network-error-too-long = Адрес слишком длинный.
+network-error-chunk = Размер фрагмента должен быть от 1 до 64 байт.
+network-error-proxy-missing = Введите адрес прокси.
+network-error-proxy-invalid = Введите адрес прокси вида socks5h://127.0.0.1:1080 без пути и учётных данных.
+network-error-proxy-scheme = Используйте socks5://, socks5h://, http:// или https://.
+network-error-proxy-port = Порт должен быть от 1 до 65535.
+network-error-doh = Адрес сервера DNS через HTTPS должен начинаться с https://.
+network-error-saved = Сохранённые сетевые настройки недействительны. Запросы к Discord приостановлены, пока вы не примените новые настройки.
+network-error-relay = Serein не удалось запустить локальный прокси-ретранслятор, попытки продолжаются. До запуска запросы к Discord завершаются ошибкой; выберите «Напрямую», чтобы подключаться без него.
+network-captcha-unavailable = Сетевой маршрут пока недоступен, поэтому страница проверки не открыта. Проверьте настройки раздела «Сеть» и повторите попытку.
+
 server-privacy-title = Настройки конфиденциальности
 server-privacy-dms = Личные сообщения
 server-privacy-dms-detail = Разрешить личные сообщения от других участников этого сервера

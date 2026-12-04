@@ -535,7 +535,8 @@ impl Calls {
 				if (existing.is_none() && self.watches.len() >= voice::MAX_WATCHED_STREAMS)
 					|| self.watches.iter().any(|watch| {
 						watch.streamer != streamer && watch.stream_request == stream_request
-					}) || self.active != Some((channel, request))
+					})
+					|| self.active != Some((channel, request))
 					|| self.allowed.get(&channel) != Some(&self.active_guild)
 					|| streamer.0 == 0
 					|| owner == Some(streamer)
@@ -1289,6 +1290,8 @@ mod tests {
 				avatar_decoration_data: None,
 				collectibles: None,
 				display_name_styles: None,
+				verified: None,
+				phone: model::Patch::Absent,
 				clan: None,
 				id: Id(id),
 				username: name.into(),
@@ -1311,7 +1314,8 @@ mod tests {
 					.users
 					.values()
 					.map(|u| size_of::<User>() + u.heap_bytes())
-					.sum::<usize>() <= voice::MAX_ROSTER_BYTES
+					.sum::<usize>()
+					<= voice::MAX_ROSTER_BYTES
 			);
 			let mut users: Vec<_> = (0..5000).map(|_| user(1, &long)).collect();
 			users.push(user(0, "Invalid"));
