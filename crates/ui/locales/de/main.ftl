@@ -252,10 +252,30 @@ account-menu-label-4-hours = 4 Stunden
 account-menu-label-don-t-clear = Nicht klar
 # Context: label
 account-menu-label-today = Heute
+# Context: expire_own_status
+account-menu-presence-dnd-ended = Bitte nicht stören beendet
+# Context: presence_menu
+account-menu-presence-duration-1-hour = Für 1 Stunde
+# Context: presence_menu
+account-menu-presence-duration-15-minutes = Für 15 Minuten
+# Context: presence_menu
+account-menu-presence-duration-24-hours = Für 24 Stunden
+# Context: presence_menu
+account-menu-presence-duration-3-days = Für 3 Tage
+# Context: presence_menu
+account-menu-presence-duration-8-hours = Für 8 Stunden
+# Context: presence_menu
+account-menu-presence-duration-forever = Für immer
 # Context: presence_menu
 account-menu-presence-menu-you-will-appear-offline = Sie werden offline angezeigt
 # Context: presence_menu
 account-menu-presence-menu-you-will-not-receive-desktop-notifications = Sie erhalten keine Desktop-Benachrichtigungen
+# Context: presence_menu
+account-menu-presence-until = Bis { $time }
+# Context: presence_menu
+account-menu-presence-until-tomorrow = Bis morgen um { $time }
+# Context: presence_menu
+account-menu-presence-until-date = Bis { $date } um { $time }
 # Context: account_status_row
 account-menu-status-invisible = Unsichtbar
 
@@ -2015,6 +2035,8 @@ post-menu-context-delete-post = Beitrag löschen
 post-menu-context-delete-thread = Thread löschen
 # Context: context
 post-menu-context-edit-post = Beitrag bearbeiten
+# Context: context
+post-menu-context-edit-tags = Tags bearbeiten
 # Context: context
 post-menu-context-edit-thread = Thread bearbeiten
 # Context: context
@@ -4028,6 +4050,16 @@ timeline-message-actions-create-thread = Thread erstellen…
 # Context: message_actions
 timeline-message-actions-delete-message = Nachricht löschen…
 # Context: message_actions
+timeline-message-actions-remove-all-embeds = Alle Einbettungen entfernen
+# Context: message_actions
+timeline-message-actions-remove-embeds-title = Bist du sicher?
+# Context: message_actions
+timeline-message-actions-remove-embeds-body = Dadurch werden alle Einbettungen in dieser Nachricht für alle entfernt.
+# Context: message_actions
+timeline-message-actions-remove-embeds-shift-note = Halte beim Entfernen der Einbettungen die Umschalttaste gedrückt, um diese Bestätigung zu überspringen.
+# Context: message_actions
+timeline-message-actions-remove-embeds-unavailable = Das Entfernen von Einbettungen ist nicht verfügbar.
+# Context: message_actions
 timeline-message-actions-edit-message = Nachricht bearbeiten
 # Context: message_actions
 timeline-message-actions-extensions = Erweiterungen
@@ -4196,7 +4228,7 @@ updates-update-settings-the-log-folder-could-not-be-written = Der Protokollordne
 # Context: update_settings
 updates-update-settings-timings-stages-and-failures-in-one-local-file-no-account-channel-or = Zeitangaben, Phasen und Fehler in einer lokalen Protokolldatei. Konto-, Kanal-, Nachrichten- und Anmeldedaten werden nie geschrieben, und nichts wird hochgeladen.
 # Context: update_log
-updates-update-log = Update-Verlauf
+updates-update-log-in-this-update = In diesem Update
 # Context: update_settings
 updates-update-settings-update-checks-are-disabled-in-debug-builds = Update-Prüfungen sind in Debug-Builds deaktiviert.
 
