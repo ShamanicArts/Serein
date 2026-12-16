@@ -26,6 +26,7 @@ response and Gateway update remain authoritative.
   - `PATCH /guilds/{guild}/voice-states/{user}`: lets users with `MUTE_MEMBERS` invite listeners to speak (`suppress: false`), move speakers to Audience (`suppress: true`), or dismiss hand-raises / invitations.
   - `POST /stage-instances`, `PATCH /stage-instances/{channel}`, and `DELETE /stage-instances/{channel}`: Stage Moderator (`VIEW_CHANNEL`, `MANAGE_CHANNELS`, `MUTE_MEMBERS`, `MOVE_MEMBERS`) controls to start (`privacy_level: 2`), update topic, and end live Stages.
 - **Audio/video enforcement.** Joining a Stage starts suppressed in the audience while keeping the user's mute preference separate from suppression. While listen-only (`suppressed == true` or a pending invitation `suppressed == false && request_to_speak == true`), `can_speak`, `can_camera`, `has_stream_access`, and desktop `microphone_muted` strictly block microphone transmission, camera activation, and screen sharing; returning to Audience immediately turns local camera off.
+- **Transport-only encryption fallback.** When Discord negotiates `dave_protocol_version: 0` on an eligible guild Stage session (unverified across live Stage deployments; established only by synthetic fixtures), media runs over mandatory `aead_xchacha20_poly1305_rtpsize` transport encryption without DAVE end-to-end encryption. For Stage voice/camera and Stage Go Live streams, Serein still advertises `max_dave_protocol_version: 1` and uses DAVE v1 automatically if Discord enables it, while accepting `dave_protocol_version: 0` on Stage channels only (skipping MLS key packages and DAVE waiting, hiding the E2EE privacy code, and preserving bounded speaker/video caps). Non-Stage calls and streams remain fail-closed on DAVE v1.
 
 ## Saved startup copy (December 4, 2026)
 
@@ -369,6 +370,10 @@ Scroll zoom enlarges it. A larger file fits the window first.
 A still message picture requests an unofficial media-proxy WebP with `quality=lossless`, sized to the texture.
 An animated GIF or WebP requests a sized proxy GIF first.
 `quality=lossless` and `animated=true` are unofficial.
+An AVIF attachment that Discord flags `IS_ANIMATED` requests animated WebP through the same unofficial proxy
+path. It has no GIF fallback, because this client has no AVIF decoder. An unflagged AVIF stays a still.
+On 2026-12-16 one live animated AVIF attachment (an AVIF image sequence) was checked: with `animated=true`
+the proxy returned an animated WebP with all 20 frames, and without it a still WebP. Other AVIF files are untested.
 A rejected request stays a placeholder.
 Tenor and Klipy previews stay on their original URL.
 
@@ -458,9 +463,18 @@ share this gate; Discord remains authoritative. There is no purchase flow. See
 
 Sticker image fallback is built into the client. Stickers that pass this native
 gate still send as stickers. Unavailable native selections enter the composer as named
-artwork links. Explicit Send keeps Markdown links alongside text, or uses attachments
-for artwork-only drafts when send/attachment permissions allow it. Animated APNG
-attachments are transcoded to GIF to retain animation.
+artwork links. Explicit Send keeps Markdown links alongside text. A single explicitly static PNG or
+GIF sticker uses a named link requesting a lossless 160px preview when embeds
+are allowed. Other artwork-only drafts use attachments with the usual permission
+checks. Older drafts used the same bare PNG route for static and animated stickers.
+The upload worker inspects these bytes and transcodes APNG to GIF to retain animation.
+
+Standalone public Discord PNG and GIF sticker links (bare or named) use the
+native sticker renderer in the timeline, even before a preview arrives. The
+renderer requests the original artwork by ID and hides only the matching
+image or GIF preview. Captions, spoilers and suppressed previews keep their
+ordinary handling. This link convention is unofficial. Preview generation
+and rendering by other clients are unverified.
 
 Received `sticker_items` and legacy `stickers` render transparent artwork in chat.
 Clicking opens details (artwork, name, source) and related previews; View More Stickers
@@ -477,7 +491,7 @@ PNG, APNG and GIF use the existing bounded image worker and animation preference
 GIF uses the media host specified by Discord's
 [CDN reference](https://github.com/discord/discord-api-docs/blob/main/developers/reference.mdx).
 Lottie JSON is fetched from Discord's documented CDN endpoint, capped at 512 KiB,
-and rasterized off the UI thread to one 160px static PNG preview. The rendered PNG
+and rasterized off the UI thread to one 320px static PNG preview. The rendered PNG
 shares the account-isolated image disk cache, so reopening a received sticker or
 picker entry does not parse or render it again. Unsupported Lottie features retain
 the sticker name and an unavailable placeholder. Long APNG/GIF animations share the
@@ -1514,7 +1528,7 @@ September 10 People/avatar continuation: the member subscription uses the opcode
 
 Normal-user DM entry uses guild_id:null with main Gateway opcodes 13/4, based on the original [discord.py-self Gateway implementation](https://github.com/dolfies/discord.py-self/blob/master/discord/gateway.py). CALL_CREATE/UPDATE/DELETE and voice state/server shapes follow its [dispatch source](https://github.com/dolfies/discord.py-self/blob/master/discord/state.py) and [voice types](https://github.com/dolfies/discord.py-self/blob/master/discord/types/voice.py). Ring/stop-ringing use the [HTTP implementation](https://github.com/dolfies/discord.py-self/blob/master/discord/http.py); its [DM connect flow](https://github.com/dolfies/discord.py-self/blob/master/discord/channel.py) establishes voice before ringing. These are unofficial interoperability evidence, not approved normal-account APIs or a bot-token workaround. No source-code blocks were copied.
 
-Discord's documented voice transport and [DAVE protocol](https://daveprotocol.com/) supply encryption/protocol requirements. Serein uses Davey 0.1.4/OpenMLS, an unofficial implementation, rather than claiming to ship Discord's libdave or an independently audited engine. Real MLS, DAVE, RTP, Opus and loopback WebSocket/UDP tests exercise the adapter with synthetic participants. They do not verify current Discord acceptance, microphone permission, device quality or a remote official client. Existing group DMs, Stage channels and camera video remain unsupported; outgoing screen sharing is covered by the September 11 addendum. Guild voice is implemented separately below, with its live gate still unverified. See [voice scope and owner-operated gate](voice.md) and [adapter details](../crates/discord-voice/README.md).
+Discord's documented voice transport and [DAVE protocol](https://daveprotocol.com/) supply encryption/protocol requirements. Serein uses vendored Davey (0.2.1 line, upstream HEAD)/OpenMLS, an unofficial implementation, rather than claiming to ship Discord's libdave or an independently audited engine. Real MLS, DAVE, RTP, Opus and loopback WebSocket/UDP tests exercise the adapter with synthetic participants. They do not verify current Discord acceptance, microphone permission, device quality or a remote official client. Existing group DMs, Stage channels and camera video remain unsupported; outgoing screen sharing is covered by the September 11 addendum. Guild voice is implemented separately below, with its live gate still unverified. See [voice scope and owner-operated gate](voice.md) and [adapter details](../crates/discord-voice/README.md).
 
 Image attachments: documented wire metadata and spoiler bit 3 are implemented; additional sensitive flags and proxy PNG conversion rely on unofficial implementation evidence. Native viewing and bounded cache/patch behavior have offline coverage; actual account image delivery remains unverified. Scope and sources.
 
@@ -1684,8 +1698,10 @@ Unknown native eligibility remains disabled. The built-in picker and autocomplet
 session's confirmed Nitro entitlement for animated or external custom emoji, choosing
 the native path when available and the image fallback otherwise. Static custom emoji
 in their own server keep the native path without Nitro. Fallback selection requires
-send permission and does not change reaction eligibility; artwork-only sends also
-require attachment permission. Picking never sends fallback artwork immediately.
+send permission and does not change reaction eligibility. A single fallback emoji
+uses a named link requesting a lossless 128px preview when embeds are allowed.
+Multiple items and fallback uploads require attachment permission. Picking
+never sends fallback artwork immediately.
 Discord remains authoritative for actual sends and reactions, including entitlement rejection.
 Natively eligible animated emoji are inserted with their original animated markup
 and shown as still previews.
@@ -3773,3 +3789,29 @@ Speculative reads do not wait for occupied admission. Cancellation releases a
 reservation, and security stops wake admission/cooldown waiters before dispatch.
 A solved verification is rechecked for expiry after both waits, before submission.
 There are no new writes, retries, persistence, telemetry or proxy-routing changes.
+
+## Composer/display tweaks — December 14, 2026
+
+Native, off-by-default device settings (Settings > Chat), not extension tweaks; no new
+requests are made. Sending a bare local time such as `14:30` or `2:30pm` can rewrite it
+to Discord's documented `<t:unix:t>` timestamp reference for the next occurrence in the
+sender's local zone (today, or tomorrow once passed; at most 16 per message), resolving
+the UTC offset at the candidate instant so daylight-saving boundaries keep the typed
+wall time. Send-time rewrites run in this order: emoticon conversion, literal
+find/replace rules (at most 32, bounded lengths, optional whole-word, never patterns),
+bare-time conversion, fenced-block unindent (the indent common to all non-empty lines),
+then link cleaning when that tweak is on. Replacements skip only code spans/blocks, so a
+rule can match inside a link or mention's text; they run on edits only when opted in.
+Time conversion additionally skips links, mentions and existing `<t:…>` references.
+Author rows can show the account username (`User.username`, session-only) beside or
+instead of the display name, and device icons (desktop/mobile/web/VR) beside names in
+member lists, the DM list and message headers (normal and thread-starter rows; the
+compact layout keeps replacement naming but has no room for beside labels or icons).
+Device kinds reuse the already-decoded presence `client_status` platforms; the model has
+no console flag, so a VR session is shown instead. Server member/online counts in the
+member-list header and server-rail tooltip sum the loaded member list's group counts
+(the list's own total counts group-header rows and is not used, and no separate
+online count is decoded); they are omitted while no group counts are known.
+Live-account acceptance of the rewritten timestamps and the
+`client_status` group counts remains unverified; covered by offline synthetic
+transform/derivation tests and the native `--demo` fixture only.

@@ -72,6 +72,12 @@ pub struct TimelineView {
 	applied_hide_ignored_messages: bool,
 	pub(super) compact_messages: bool,
 	applied_compact_messages: bool,
+	/// Author rows may show the account username beside or instead of the display name.
+	pub(super) username_display: model::UsernameDisplay,
+	applied_username_display: model::UsernameDisplay,
+	/// Author rows may show the author's active device kinds.
+	pub(super) show_device_indicator: bool,
+	applied_show_device_indicator: bool,
 	pub(super) spoiler_media_style: model::SpoilerMediaStyle,
 	applied_spoiler_media_style: model::SpoilerMediaStyle,
 	pub(super) gif_favorite: Option<model::Gif>,
@@ -484,6 +490,21 @@ pub(crate) fn compact_author_width(available: f32) -> f32 {
 	(available * 0.35).clamp(72.0, 150.0)
 }
 
+/// Width of the compact time column: the widest clock in the active format, rounded up so
+/// authors and media line up across every minute and 12/24-hour style.
+pub(crate) fn compact_time_column(ui: &egui::Ui, color: egui::Color32) -> f32 {
+	crate::local_time::widest_clocks()
+		.into_iter()
+		.map(|clock| {
+			ui.painter()
+				.layout_no_wrap(clock.to_owned(), egui::FontId::proportional(12.0), color)
+				.size()
+				.x
+		})
+		.fold(0.0, f32::max)
+		.ceil()
+}
+
 /// Match the first body-text baseline, including custom fonts and reading text sizes.
 pub(crate) fn compact_header(
 	ui: &mut egui::Ui,
@@ -520,6 +541,26 @@ pub(crate) fn compact_header(
 		),
 	));
 }
+/// A column for what sits below a compact row's text. It starts at `origin`, the time column's
+/// edge below the header line, instead of after the author, so embeds and uploads do not
+/// wander with the name's width.
+pub(crate) fn compact_media(ui: &mut egui::Ui, origin: Option<egui::Pos2>) -> Option<egui::Ui> {
+	let origin = origin?;
+	let top = ui.cursor().top().max(origin.y);
+	let max_rect =
+		egui::Rect::from_min_max(egui::pos2(origin.x, top), ui.max_rect().right_bottom());
+	let layout = *ui.layout();
+	Some(ui.new_child(egui::UiBuilder::new().max_rect(max_rect).layout(layout)))
+}
+
+/// Reserve what [`compact_media`] used, as `Ui::scope` would.
+pub(crate) fn finish_compact_media(ui: &mut egui::Ui, media: Option<egui::Ui>) {
+	if let Some(media) = media
+		&& media.min_rect().height() > 0.0
+	{
+		ui.advance_cursor_after_rect(media.min_rect());
+	}
+}
 const GROUPED_ROW_SAVINGS: f32 = 52.0;
 
 /// Space above a new message group: cozy by default, tighter when compact spacing is on.
@@ -534,7 +575,8 @@ fn reserved_chrome(ui: &egui::Ui, message: &Message, width: f32) -> f32 {
 		(width - 88.0).max(40.0),
 	);
 	let components = 40.0 * (message.components.len().min(5) as f32);
-	let stickers = 160.0 * (message.sticker_items.len().min(4) as f32);
+	let stickers =
+		crate::attachments::STICKER_DISPLAY_EDGE * (message.sticker_items.len().min(4) as f32);
 	reactions
 		+ components
 		+ stickers
@@ -952,6 +994,37 @@ fn thread_card(
 		visible,
 	)
 }
+/// The author's known account username, when the service sent one this session.
+/// Cached authors may have none; their display name is not a username and is
+/// never presented as one. Webhooks have no account username at all.
+fn author_handle(message: &Message) -> Option<&str> {
+	if message.author.webhook {
+		return None;
+	}
+	message
+		.author
+		.username
+		.as_deref()
+		.filter(|handle| !handle.is_empty())
+}
+
+/// The author name a row shows: with username replacement on, `@username` stands
+/// in for the display name when a username is known (never for webhooks, whose
+/// name is the proxied sender). Beside mode is drawn by the rows themselves.
+fn shown_author_name<'a>(
+	state: &'a State,
+	message: &'a Message,
+	mode: model::UsernameDisplay,
+) -> std::borrow::Cow<'a, str> {
+	if mode == model::UsernameDisplay::Replace
+		&& let Some(handle) = author_handle(message)
+	{
+		std::borrow::Cow::Owned(format!("@{handle}"))
+	} else {
+		std::borrow::Cow::Borrowed(state.message_author_name(message))
+	}
+}
+
 /// The message a thread hangs off, shown above its replies like Discord's thread view.
 fn starter_row(
 	ui: &mut egui::Ui,
@@ -959,6 +1032,8 @@ fn starter_row(
 	state: &State,
 	avatars: &mut crate::avatars::Avatars,
 	width: f32,
+	mode: model::UsernameDisplay,
+	show_devices: bool,
 ) {
 	let colors = crate::design::palette(ui);
 	egui::Frame::NONE
@@ -980,10 +1055,48 @@ fn starter_row(
 						egui::Layout::left_to_right(egui::Align::Center),
 						|ui| {
 							ui.spacing_mut().item_spacing.x = 8.0;
+							// Reserve room for the beside handle, device icons and
+							// time so a long name cannot push them out of the row.
+							let time = timestamp(message.id);
+							let time_width = ui
+								.painter()
+								.layout_no_wrap(
+									crate::local_time::header(time),
+									egui::FontId::proportional(12.0),
+									colors.muted,
+								)
+								.size()
+								.x;
+							let beside_width = match (mode, author_handle(message)) {
+								(model::UsernameDisplay::Beside, Some(handle))
+									if state.message_author_name(message) != handle =>
+								{
+									ui.painter()
+										.layout_no_wrap(
+											format!("@{handle}"),
+											egui::FontId::proportional(12.5),
+											colors.muted,
+										)
+										.size()
+										.x
+										+ 8.0
+								}
+								_ => 0.0,
+							};
+							let devices_width = if show_devices && !message.author.webhook {
+								let guild = state
+									.channel(message.channel)
+									.and_then(|channel| channel.guild);
+								let (status, _, _, clients) =
+									crate::profiles::presence(state, message.author.id, guild);
+								crate::profiles::platform_badges_width(status, clients, 8.0)
+							} else {
+								0.0
+							};
 							crate::account_badge::name(
 								ui,
 								&message.author,
-								state.message_author_name(message),
+								&shown_author_name(state, message, mode),
 								15.5,
 								(
 									colors.text_strong,
@@ -991,9 +1104,28 @@ fn starter_row(
 									colors.chat,
 								),
 								egui::Sense::hover(),
-								0.0,
+								time_width + beside_width + devices_width,
 							);
-							let time = timestamp(message.id);
+							if mode == model::UsernameDisplay::Beside
+								&& let Some(handle) = author_handle(message)
+							{
+								let display = state.message_author_name(message);
+								if display != handle {
+									ui.label(
+										RichText::new(format!("@{handle}"))
+											.size(12.5)
+											.color(colors.muted),
+									);
+								}
+							}
+							if show_devices && !message.author.webhook {
+								let guild = state
+									.channel(message.channel)
+									.and_then(|channel| channel.guild);
+								let (status, _, _, clients) =
+									crate::profiles::presence(state, message.author.id, guild);
+								crate::profiles::platform_badges(ui, status, clients);
+							}
 							ui.label(
 								RichText::new(crate::local_time::header(time))
 									.size(12.0)
@@ -3115,6 +3247,8 @@ impl TimelineView {
 			|| self.hide_ignored_messages != self.applied_hide_ignored_messages
 			|| self.compact_messages != self.applied_compact_messages
 			|| self.hide_server_tags != self.applied_hide_server_tags
+			|| self.username_display != self.applied_username_display
+			|| self.show_device_indicator != self.applied_show_device_indicator
 			|| self.spoiler_media_style != self.applied_spoiler_media_style;
 		let dimensions_changed = width_changed || content_dimensions_changed;
 		self.applied_hide_media_links = self.hide_media_links;
@@ -3123,6 +3257,8 @@ impl TimelineView {
 		self.applied_compact_messages = self.compact_messages;
 		self.applied_hide_server_tags = self.hide_server_tags;
 		self.applied_spoiler_media_style = self.spoiler_media_style;
+		self.applied_username_display = self.username_display;
+		self.applied_show_device_indicator = self.show_device_indicator;
 		// The extension tweak and the device preference are alternatives for the same filter; a
 		// plugin can only turn blocked rows off, and only the preference widens it to ignored
 		// authors.
@@ -3247,8 +3383,14 @@ impl TimelineView {
 					let m = row.message;
 					let key = row.key ^ u64::from(row.deleted);
 					row_keys.insert(m.id, key);
-					let lines = m
-						.content
+					let sticker = crate::embeds::message_sticker(m);
+					let emoji = crate::embeds::message_emoji(m).is_some();
+					let text = if emoji || sticker.is_some() {
+						""
+					} else {
+						&m.content
+					};
+					let lines = text
 						.lines()
 						.map(|line| {
 							(line.chars().count() as f32 / ((width - 80.0) / 8.0).max(1.0))
@@ -3264,18 +3406,25 @@ impl TimelineView {
 					};
 					let mut estimate = (if m.embeds_suppressed {
 						0.0
+					} else if emoji {
+						crate::attachments::EMOJI_DISPLAY_EDGE
 					} else {
-						crate::embeds::estimated_height(&m.embeds)
+						crate::embeds::estimated_height(&m.embeds, sticker.as_ref().map(|s| s.id))
 							+ crate::invites::estimated_height(m)
 					}) + crate::attachments::estimated_height(
 						&m.attachments,
-						(width - 88.0).max(1.0),
+						// Compact media starts under the time column, not an avatar gutter.
+						(width - if self.compact_messages { 76.0 } else { 88.0 }).max(1.0),
 					) + base
 						+ 18.0 * lines.min(128.0);
 					if !compact_notice && (self.compact_messages || row.grouped) {
 						estimate = (estimate - GROUPED_ROW_SAVINGS).max(24.0);
 					}
 					estimate += reserved_chrome(ui, m, width);
+					if sticker.is_some_and(|s| !m.sticker_items.iter().any(|item| item.id == s.id))
+					{
+						estimate += crate::attachments::STICKER_DISPLAY_EDGE;
+					}
 					if let Some(fold) = row.fold {
 						folds.insert(m.id, fold);
 						// A closed run is only its bar; an open one adds the bar above.
@@ -3780,7 +3929,15 @@ impl TimelineView {
 				{
 					let response = ui
 						.scope_builder(egui::UiBuilder::new().scope_id(row_id), |ui| {
-							starter_row(ui, starter, state, avatars, width);
+							starter_row(
+								ui,
+								starter,
+								state,
+								avatars,
+								width,
+								self.username_display,
+								self.show_device_indicator,
+							);
 						})
 						.response;
 					measurements.push((
@@ -4263,6 +4420,8 @@ impl TimelineView {
 							// The starter's avatar and its thread card, joined by a gutter rule.
 							let mut thread_gutter = None;
 							let mut thread_card_rect = None;
+							// Compact rows put media under the text, from the time column's edge.
+							let mut media_origin = None;
 							ui.horizontal_top(|ui| {
 								if system.is_some() {
 									let (gutter, _) = ui.allocate_exact_size(
@@ -4286,20 +4445,7 @@ impl TimelineView {
 									ui.spacing_mut().item_spacing.x = 8.0;
 									// The time column is as wide as the widest clock, so authors
 									// line up whatever the minutes are.
-									let column = crate::local_time::widest_clocks()
-										.into_iter()
-										.map(|clock| {
-											ui.painter()
-												.layout_no_wrap(
-													clock.to_owned(),
-													egui::FontId::proportional(12.0),
-													colors.muted,
-												)
-												.size()
-												.x
-										})
-										.fold(0.0, f32::max)
-										.ceil();
+									let column = compact_time_column(ui, colors.muted);
 									compact_header(
 										ui,
 										ui.available_width(),
@@ -4318,6 +4464,7 @@ impl TimelineView {
 											surface.exclude(time.rect);
 										},
 									);
+									let media_left = ui.next_widget_position().x;
 									let width = compact_author_width(ui.available_width());
 									compact_header(
 										ui,
@@ -4343,7 +4490,11 @@ impl TimelineView {
 													crate::account_badge::name(
 														ui,
 														&message.author,
-														state.message_author_name(message),
+														&shown_author_name(
+															state,
+															message,
+															self.username_display,
+														),
 														15.5,
 														(
 															colors.text_strong,
@@ -4401,6 +4552,13 @@ impl TimelineView {
 											}
 										},
 									);
+									// A forwarded body keeps its indent and rail.
+									media_origin = (!message.forwarded).then(|| {
+										egui::pos2(
+											media_left,
+											ui.min_rect().bottom() + ui.spacing().item_spacing.y,
+										)
+									});
 									ui.spacing_mut().item_spacing.x = body_spacing;
 								} else if compact {
 									time_rect = Some(
@@ -4451,10 +4609,55 @@ impl TimelineView {
 													crate::profiles::server_tag_width(ui, Some(tag))
 														+ 8.0
 												};
+												// Reserve room for the trailing username handle and
+												// device icons so a long name cannot push them
+												// into the time at the row's end.
+												let beside_width = match (
+													self.username_display,
+													author_handle(message),
+												) {
+													(
+														model::UsernameDisplay::Beside,
+														Some(handle),
+													) if state.message_author_name(message)
+														!= handle =>
+													{
+														ui.painter()
+															.layout_no_wrap(
+																format!("@{handle}"),
+																egui::FontId::proportional(12.5),
+																colors.muted,
+															)
+															.size()
+															.x
+															+ 8.0
+													}
+													_ => 0.0,
+												};
+												let devices_width = if self.show_device_indicator
+													&& !message.author.webhook
+												{
+													let guild = state
+														.channel(message.channel)
+														.and_then(|channel| channel.guild);
+													let (status, _, _, clients) =
+														crate::profiles::presence(
+															state,
+															message.author.id,
+															guild,
+														);
+													crate::profiles::platform_badges_width(
+														status, clients, 8.0,
+													)
+												} else {
+													0.0
+												};
 												let server_tag = server_tag.filter(|tag| {
 													ui.available_width()
 														- tag_width(tag)
 														- time_width
+														- beside_width
+														- devices_width
 														- 8.0
 														>= 48.0
 												});
@@ -4466,7 +4669,11 @@ impl TimelineView {
 														crate::account_badge::name(
 															ui,
 															&message.author,
-															state.message_author_name(message),
+															&shown_author_name(
+																state,
+																message,
+																self.username_display,
+															),
 															15.5,
 															(
 																colors.text_strong,
@@ -4474,7 +4681,9 @@ impl TimelineView {
 																colors.chat,
 															),
 															egui::Sense::click(),
-															48.0 + tag_trailing,
+															48.0 + tag_trailing
+																+ beside_width
+																+ devices_width,
 														)
 													},
 												)
@@ -4508,6 +4717,36 @@ impl TimelineView {
 													);
 													profile.guild_tag_click(&tag_resp, tag);
 													surface.keep(&tag_resp);
+												}
+												if self.username_display
+													== model::UsernameDisplay::Beside
+													&& let Some(handle) = author_handle(message)
+												{
+													let display =
+														state.message_author_name(message);
+													if display != handle {
+														ui.label(
+															RichText::new(format!("@{handle}"))
+																.size(12.5)
+																.color(colors.muted),
+														);
+													}
+												}
+												if self.show_device_indicator
+													&& !message.author.webhook
+												{
+													let guild = state
+														.channel(message.channel)
+														.and_then(|channel| channel.guild);
+													let (status, _, _, clients) =
+														crate::profiles::presence(
+															state,
+															message.author.id,
+															guild,
+														);
+													crate::profiles::platform_badges(
+														ui, status, clients,
+													);
 												}
 												if let Some(view) = &alternative {
 													let switch = view.switch(ui);
@@ -4617,6 +4856,8 @@ impl TimelineView {
 											);
 											let mut media = before.1;
 											let mut revealed_attachments = before.2.clone();
+											let linked_sticker =
+												crate::embeds::message_sticker(message);
 											let content_shown =
 												system.as_ref().is_some_and(|s| s.content_shown);
 											let mut edit_marker = message.edited.then_some(
@@ -4627,6 +4868,8 @@ impl TimelineView {
 											{
 												text_line = view.paint(ui, &mut surface);
 											} else if !content_shown
+												&& linked_sticker.is_none()
+												&& crate::embeds::message_emoji(message).is_none()
 												&& (!compact_notice
 													|| deleted
 													|| !message.content.is_empty())
@@ -4705,6 +4948,14 @@ impl TimelineView {
 													.color(colors.muted),
 												);
 											}
+											// Everything from here down is media; in a compact row it
+											// starts under the time column, not after the author.
+											let parent = ui;
+											let mut below = compact_media(parent, media_origin);
+											let ui = match below.as_mut() {
+												Some(column) => column,
+												None => &mut *parent,
+											};
 											let blur_spoilers = self.spoiler_media_style
 												== model::SpoilerMediaStyle::Blur;
 											let is_blur_media = |a: &model::Attachment| {
@@ -4812,6 +5063,7 @@ impl TimelineView {
 													state,
 													crate::design::MessageCardSurface::Conversation,
 													self.hide_media_links,
+													linked_sticker.as_ref().map(|s| s.id),
 												);
 												if let Some(gif) = gif {
 													self.gif_favorite = Some(gif);
@@ -4833,6 +5085,8 @@ impl TimelineView {
 														message.id,
 													)
 													&& !message.embeds.is_empty()
+													&& (linked_sticker.is_none()
+														|| first_card_rect.is_some())
 													&& !message.embeds_suppressed
 												{
 													let block = egui::Rect::from_min_max(
@@ -5015,7 +5269,14 @@ impl TimelineView {
 												});
 											}
 
-											for sticker in &message.sticker_items {
+											let extra = linked_sticker.as_ref().filter(|linked| {
+												!message
+													.sticker_items
+													.iter()
+													.any(|item| item.id == linked.id)
+											});
+											for sticker in message.sticker_items.iter().chain(extra)
+											{
 												let response = ui
 													.push_id(sticker.id, |ui| {
 														crate::stickers::message(
@@ -5123,6 +5384,7 @@ impl TimelineView {
 													self.opening = Some(link);
 												}
 											}
+											finish_compact_media(parent, below);
 										});
 									body_bottom = body.response.rect.bottom();
 									if message.forwarded {
@@ -5135,6 +5397,13 @@ impl TimelineView {
 										);
 										ui.painter().rect_filled(rail, 2.0, colors.selected);
 									}
+									// The thread card and reactions share the media column.
+									let parent = ui;
+									let mut below = compact_media(parent, media_origin);
+									let ui = match below.as_mut() {
+										Some(column) => column,
+										None => &mut *parent,
+									};
 									// A "started a thread" row already links the thread inline.
 									if system.is_none()
 										&& let Some(thread) = state
@@ -5260,6 +5529,7 @@ impl TimelineView {
 										egui::pos2(ui.max_rect().right(), ui.min_rect().bottom()),
 									));
 									fill_header_line(ui, compact, text_line);
+									finish_compact_media(parent, below);
 								});
 							});
 							// Discord ties the starter's avatar to the thread card under it.
@@ -7268,7 +7538,70 @@ mod tests {
 		}
 	}
 
-	/// Verify message attachments render above rich embeds and link previews.
+	#[test]
+	fn sticker_link_requests_native_animation_once_even_with_a_duplicate_preview() {
+		let mut state = loading_unread_channel(false);
+		state.freshness = model::Freshness::Fresh;
+		state.history_pending = false;
+		let mut message = text_message(501);
+		let url = "https://media.discordapp.net/stickers/123.gif?size=160&lossless=true";
+		message.content = format!("[Wave]({url})");
+		message.embeds = vec![model::Embed {
+			kind: "gifv".into(),
+			url: Some(url.into()),
+			thumbnail: Some(model::EmbedMedia {
+				url: Some(url.into()),
+				proxy_url: Some(url.into()),
+				width: 160,
+				height: 160,
+				..Default::default()
+			}),
+			..Default::default()
+		}];
+		state.channels[0].last_message = Some(message.id);
+		state.timeline.insert(message, false, false).unwrap();
+		let mut emoji = text_message(502);
+		emoji.content = "https://cdn.discordapp.com/emojis/456.gif?size=48".into();
+		state.channels[0].last_message = Some(emoji.id);
+		state.timeline.insert(emoji, false, false).unwrap();
+		let ctx = egui::Context::default();
+		ctx.set_pixels_per_point(2.0);
+		let mut view = TimelineView::default();
+		let mut images = crate::avatars::Avatars::default();
+		images.set_animation(true);
+		ctx.run_ui(Default::default(), |ui| {
+			view.show(
+				ui,
+				&mut state,
+				&mut None,
+				&mut None,
+				(&mut images, &mut crate::profiles::ProfileSession::default()),
+				None,
+			);
+		})
+		.drop_without_applying_deltas();
+		let requests = images.take_requests();
+		assert!(
+			requests.iter().any(|key| key == "anim:sticker-123-4"),
+			"{requests:?}"
+		);
+		assert!(
+			!requests.iter().any(|key| key.contains("stickers/123")),
+			"{requests:?}"
+		);
+		assert!(
+			requests
+				.iter()
+				.filter_map(|key| crate::Rendition::parse(key))
+				.any(|r| {
+					r.source.as_str() == "https://cdn.discordapp.com/emojis/456.gif"
+						&& r.motion == crate::Motion::Animated
+						&& r.size.longest() as f32 >= crate::attachments::EMOJI_DISPLAY_EDGE * 2.0
+				}),
+			"{requests:?}"
+		);
+	}
+
 	#[test]
 	fn attachments_render_above_embeds_and_link_previews() {
 		let mut state = loading_unread_channel(false);
@@ -7314,6 +7647,242 @@ mod tests {
 			"attachment (bottom: {}) must render above embed card (top: {})",
 			attachment_rect.max.y,
 			embed_rect.min.y
+		);
+	}
+
+	/// A compact row's embeds and uploads start under the time column, so a long author name
+	/// does not push them right of a short one's.
+	#[test]
+	fn compact_media_starts_at_the_same_x_whatever_the_author_name() {
+		let mut state = loading_unread_channel(false);
+		state.freshness = model::Freshness::Fresh;
+		state.history_pending = false;
+		for (index, name) in ["Al", "Marguerite"].into_iter().enumerate() {
+			// Minutes apart, so no two rows share a day divider or a clock.
+			let at = 1_788_998_580_000u64 + index as u64 * 180_000;
+			let id = ((at - 1_420_070_400_000) << 22) | 1;
+			let mut message = text_message(id);
+			message.author.id = Id(2 + index as u64);
+			message.author.name = name.into();
+			message.content = format!("Body {index}");
+			message.attachments.push(model::Attachment {
+				id: Id(10 + index as u64),
+				filename: format!("upload-{index}.txt"),
+				description: None,
+				content_type: Some("text/plain".into()),
+				size: 128,
+				media: model::EmbedMedia::default(),
+				spoiler: false,
+				duration_ms: None,
+				waveform: vec![],
+			});
+			message.embeds.push(model::Embed {
+				kind: "rich".into(),
+				title: Some(format!("Embed title {index}")),
+				description: Some("Card description text".into()),
+				..Default::default()
+			});
+			state.channels[0].last_message = Some(Id(id));
+			state.timeline.insert(message, false, false).unwrap();
+		}
+		let ctx = egui::Context::default();
+		let mut view = TimelineView {
+			compact_messages: true,
+			..Default::default()
+		};
+		// The first frame applies the compact layout.
+		banner_frame_bounds(&ctx, &mut view, &mut state, vec![], false, true);
+		let labels = banner_frame_bounds(&ctx, &mut view, &mut state, vec![], false, true);
+		let left = |text: &str| {
+			labels
+				.iter()
+				.find(|(label, _)| label.contains(text))
+				.unwrap_or_else(|| panic!("{text:?} rendered"))
+				.1
+				.left()
+		};
+		for (short, long) in [
+			("Embed title 0", "Embed title 1"),
+			("upload-0.txt", "upload-1.txt"),
+		] {
+			assert!(
+				(left(short) - left(long)).abs() < 0.5,
+				"{short:?} at {} and {long:?} at {} must share a left edge",
+				left(short),
+				left(long)
+			);
+		}
+		assert!(
+			left("Embed title 1") < left("Body 1"),
+			"media must start before the body text that follows the long name"
+		);
+	}
+
+	/// Compact media sits below the header and wrapped text. Wrapped text keeps its own
+	/// column for the second line, and a text-only row does not reserve an empty media line.
+	#[test]
+	fn compact_media_sits_below_header_and_wrapped_text() {
+		let mut state = loading_unread_channel(false);
+		state.freshness = model::Freshness::Fresh;
+		state.history_pending = false;
+		let wrapped = "This synthetic compact message body is long enough to wrap onto a second line so the second line can be checked below the username and above media.";
+		let single = "Plain compact line";
+		let two_lines = "Another synthetic compact body long enough to wrap onto a second line without media so its height reflects only wrapped text.";
+		for (index, content) in [wrapped, single, two_lines].into_iter().enumerate() {
+			let at = 1_788_998_580_000u64 + index as u64 * 180_000;
+			let id = ((at - 1_420_070_400_000) << 22) | 1;
+			let mut message = text_message(id);
+			message.author.id = Id(2 + index as u64);
+			message.author.name = if index == 0 { "Sam" } else { "Alex" }.into();
+			message.content = content.into();
+			if index == 0 {
+				message.attachments.push(model::Attachment {
+					id: Id(10),
+					filename: "compact-upload.txt".into(),
+					description: None,
+					content_type: Some("text/plain".into()),
+					size: 128,
+					media: model::EmbedMedia::default(),
+					spoiler: false,
+					duration_ms: None,
+					waveform: vec![],
+				});
+				message.embeds.push(model::Embed {
+					kind: "rich".into(),
+					title: Some("Compact embed title".into()),
+					description: Some("Card description text".into()),
+					..Default::default()
+				});
+			}
+			state.channels[0].last_message = Some(Id(id));
+			state.timeline.insert(message, false, false).unwrap();
+		}
+		let ids: Vec<Id> = state.timeline.iter().map(|message| message.id).collect();
+		let ctx = egui::Context::default();
+		let mut view = TimelineView {
+			compact_messages: true,
+			..Default::default()
+		};
+		let mut render = || {
+			let mut shapes = vec![];
+			let output = ctx.run_ui(
+				egui::RawInput {
+					focused: true,
+					screen_rect: Some(egui::Rect::from_min_size(
+						egui::Pos2::ZERO,
+						egui::vec2(600.0, 600.0),
+					)),
+					..Default::default()
+				},
+				|ui| {
+					view.show(
+						ui,
+						&mut state,
+						&mut None,
+						&mut None,
+						(
+							&mut crate::avatars::Avatars::default(),
+							&mut crate::profiles::ProfileSession::default(),
+						),
+						None,
+					);
+				},
+			);
+			fn collect(
+				shape: &egui::Shape,
+				shapes: &mut Vec<(String, egui::Rect, Vec<egui::Rect>)>,
+			) {
+				match shape {
+					egui::Shape::Text(text) => {
+						let rect = text.galley.rect.translate(text.pos.to_vec2());
+						let rows = text
+							.galley
+							.rows
+							.iter()
+							.map(|row| {
+								let left = text.pos.x
+									+ row.pos.x
+									+ row.glyphs.first().map_or(0.0, |glyph| glyph.pos.x);
+								let top = text.pos.y + row.pos.y;
+								egui::Rect::from_min_max(
+									egui::pos2(left, top),
+									egui::pos2(left + row.size.x, top + row.size.y),
+								)
+							})
+							.collect();
+						shapes.push((text.galley.job.text.clone(), rect, rows));
+					}
+					egui::Shape::Vec(inner) => {
+						for shape in inner {
+							collect(shape, shapes);
+						}
+					}
+					_ => {}
+				}
+			}
+			for shape in &output.shapes {
+				collect(&shape.shape, &mut shapes);
+			}
+			output.drop_without_applying_deltas();
+			shapes
+		};
+		// The first frame applies the compact layout; the next settles measured row heights.
+		render();
+		let shapes = render();
+		let find = |needle: &str| {
+			shapes
+				.iter()
+				.find(|(text, ..)| text.contains(needle))
+				.unwrap_or_else(|| panic!("{needle:?} rendered"))
+		};
+		let author = find("Sam");
+		let body = find(wrapped);
+		let attachment = find("compact-upload.txt");
+		let embed = find("Compact embed title");
+		assert!(
+			body.2.len() >= 2,
+			"body must wrap to at least two lines: {:?}",
+			body.1
+		);
+		let (first, second) = (&body.2[0], &body.2[1]);
+		assert!(
+			(second.left() - first.left()).abs() < 0.5,
+			"second line of text must keep the body column: {first:?} vs {second:?}"
+		);
+		assert!(
+			second.left() > author.1.right(),
+			"second line of text must stay right of the author column: {second:?} vs {:?}",
+			author.1
+		);
+		assert!(
+			second.top() >= author.1.bottom() - 1.0,
+			"second line of text must sit below the author line: {second:?} vs {:?}",
+			author.1
+		);
+		for (name, rect) in [("attachment", attachment.1), ("embed", embed.1)] {
+			assert!(
+				rect.top() > author.1.bottom(),
+				"{name} must start below the author line: {rect:?} vs {:?}",
+				author.1
+			);
+			assert!(
+				rect.top() > body.1.bottom(),
+				"{name} must start after wrapped text: {rect:?} vs {:?}",
+				body.1
+			);
+		}
+		let height = |index: usize| {
+			view.rows
+				.iter()
+				.find(|(id, _)| *id == ids[index])
+				.unwrap_or_else(|| panic!("row {index} measured"))
+				.1
+		};
+		let line_height = second.bottom() - first.bottom();
+		let (single_height, two_line_height) = (height(1), height(2));
+		assert!(
+			two_line_height - single_height > line_height * 0.5,
+			"a text-only row must keep one-line height: single {single_height}, two lines {two_line_height}, line {line_height}"
 		);
 	}
 
@@ -12286,6 +12855,7 @@ mod tests {
 					},
 					crate::design::MessageCardSurface::Conversation,
 					false,
+					None,
 				);
 				assert!(
 					ui.min_rect().height() > 120.0,
