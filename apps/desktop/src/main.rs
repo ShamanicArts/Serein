@@ -2002,6 +2002,8 @@ impl Desktop {
 			// Synthetic role metadata exercises the same bounded permission mirror as live events.
 			let gradient_roles = std::env::args().any(|arg| arg == "--demo-role-gradients");
 			for guild in state.permissions.guilds.values_mut() {
+				// A visible synthetic member owns the fixture server so the crown is exercised.
+				guild.owner = Some(model::Id(2));
 				if let Some(roles) = &mut guild.roles {
 					if gradient_roles {
 						for role in roles.iter_mut().filter(|role| role.id == model::Id(101)) {
@@ -3480,7 +3482,9 @@ impl Desktop {
 			self.tray_setting.failed = !accepted && !self.fixture_only && !self.state.demo;
 			self.cache_pending += usize::from(accepted);
 		}
-		if self.tray_error.is_some() {
+		// The Dock can reopen a closed window even without a menu bar item.
+		let hide_menu_bar_item = cfg!(target_os = "macos") && !self.tray_setting.enabled;
+		if hide_menu_bar_item || self.tray_error.is_some() {
 			self.tray = None;
 		} else if self.tray.is_none() {
 			let wake = ctx.clone();
@@ -3554,7 +3558,6 @@ impl Desktop {
 		if self.tray_window.hidden && !self.background_available() {
 			self.tray_window.show(ctx);
 		}
-		// The icon remains registered independently of minimize-on-close.
 		self.messaging.tray_status = self
 			.tray_error
 			.unwrap_or_else(|| self.tray_setting.status());
@@ -4067,6 +4070,11 @@ impl Desktop {
 			self.interaction_upload(command);
 			return;
 		}
+		if matches!(&command, Command::Interaction(client_core::interactions::Request {data:client_core::interactions::Data::ApplicationCommand{invocation},..}) if invocation.attachment_count().is_some_and(|count| count > 0))
+		{
+			self.slash_upload(command);
+			return;
+		}
 		if let Command::ServerAdmin {
 			guild,
 			request,
@@ -4466,6 +4474,7 @@ impl Desktop {
 							kind: Patch::Absent,
 							message_count: Patch::Absent,
 							tags: Patch::Absent,
+							owner: Patch::Absent,
 						}),
 					};
 					Event::GroupAction(GroupEvent::Written {
@@ -4836,6 +4845,7 @@ impl Desktop {
 								})
 							}),
 							message_count: Some(0),
+							owner: None,
 						}),
 					}
 				}
@@ -4890,6 +4900,7 @@ impl Desktop {
 							member_list_id: None,
 							tags: None,
 							message_count: None,
+							owner: None,
 						})
 						.collect();
 					Event::Archives {
@@ -6939,6 +6950,7 @@ impl eframe::App for Desktop {
 			ctx.request_repaint_after(Duration::from_millis(250));
 		}
 		self.poll_interaction_files(ctx);
+		self.poll_slash_files(ctx);
 		self.state.expire_verification();
 		if self.state.verification().is_some() {
 			ctx.request_repaint_after(Duration::from_secs(1));
@@ -7673,6 +7685,7 @@ impl eframe::App for Desktop {
 			interface_size = self.messaging.plugin_interface_size();
 			self.extensions.cancel_stale_message_events(&self.state);
 			self.choose_interaction_files(&ctx);
+			self.choose_slash_files(&ctx);
 			if let Some(command) = self.captcha.sync(
 				&mut self.state,
 				&mut self.messaging,

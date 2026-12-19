@@ -114,6 +114,7 @@ channel-pill-forum = Форум
 channel-pill-post = Публикация
 channel-pill-message = сообщение
 reload-history = Обновить историю
+jump-to-first-message = Перейти к первому сообщению
 in-a-call = В звонке
 members-description = Все, у кого есть доступ к этому разговору.
 choose-conversation-people = Выберите разговор, чтобы увидеть его участников.
@@ -197,6 +198,8 @@ account-badge-bot-description = Бот-аккаунт
 account-badge-webhook = ВЕБХУК
 # Context: name
 account-badge-webhook-description = Автор вебхука
+owner-badge-server = Владелец сервера
+owner-badge-group-dm = Владелец группового чата
 
 account-badge-verified-bot-description = Проверенный бот-аккаунт
 
@@ -3793,6 +3796,12 @@ settings-image-cache-days =
 ## crates/ui/src/slash_commands.rs
 # Context: argument
 slash-commands-argument-attachment-arguments-are-not-supported-yet = Аргументы вложения пока не поддерживаются.
+slash-commands-argument-choose-files = Выбрать файлы
+slash-commands-argument-file-optional = Необязательно
+slash-commands-argument-remove-file = Удалить файл
+timeline-message-actions-apps = Приложения
+user-menu-contents-apps = Приложения
+slash-commands-argument-choose-file = Выберите файл для вложения.
 # Context: argument
 slash-commands-argument-choose = Выбрать…
 # Context: argument

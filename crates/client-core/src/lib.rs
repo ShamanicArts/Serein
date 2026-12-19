@@ -540,6 +540,10 @@ pub enum Event {
 		request: u64,
 		result: Result<Vec<model::application_commands::Command>, auth::Failure>,
 	},
+	ApplicationCommandsChanged {
+		guild: Option<Id>,
+		application: Option<Id>,
+	},
 	MemberSearch {
 		request: member_search::Request,
 		result: Result<Vec<Member>, auth::Failure>,
@@ -889,6 +893,12 @@ pub struct State {
 	pub search_target: Option<Id>,
 	/// The next consumed `search_target` restores a saved inset instead of centering.
 	pub restore_scroll: bool,
+	/// A jump to the start has landed: the view opens at the conversation's top, above any
+	/// thread starter. Only a landed jump sets it, so a failed request leaves nothing behind.
+	pub start_jump: bool,
+	/// The history request a jump to the start is waiting on. Other windows, such as an unread
+	/// jump with an empty read marker, page from the same zero cursor.
+	pub start_request: Option<u64>,
 	/// The active range was fetched around a target, independently of its consumed scroll cue.
 	pub history_targeted: bool,
 	/// One exact target awaiting its history page; never a metadata cache.
@@ -1154,6 +1164,8 @@ impl Default for State {
 			polls: Default::default(),
 			search_target: None,
 			restore_scroll: false,
+			start_jump: false,
+			start_request: None,
 			history_targeted: false,
 			history_navigation: HistoryNavigation::default(),
 			link_resolution: LinkResolution::default(),
@@ -1528,6 +1540,7 @@ impl State {
 		self.reset_thread_starter();
 		self.search_target = None;
 		self.restore_scroll = false;
+		self.start_jump = false;
 		self.reactions.reset();
 		self.polls.reset();
 		self.interactions.reset();
@@ -2834,9 +2847,11 @@ impl State {
 				Command::History {
 					channel, request, ..
 				} => {
-					if let preload::Arrival::Adopted(own, _) =
-						self.preload.conversations.arrived(request, false)
-					{
+					if let preload::Arrival::Adopted(own, _) = self.preload.conversations.arrived(
+						request,
+						false,
+						std::time::Instant::now(),
+					) {
 						self.command_rejected(Command::History {
 							channel,
 							before: None,
@@ -3420,6 +3435,10 @@ impl State {
 				self.apply_application_commands(channel, request, result);
 				Ok(())
 			}
+			Event::ApplicationCommandsChanged { guild, application } => {
+				self.invalidate_application_commands(guild, application);
+				Ok(())
+			}
 			Event::Polls(event) => self.apply_poll(event),
 			Event::Reactions(event) => self.apply_reactions(event),
 			Event::InviteChallenge { request, challenge } => {
@@ -3740,6 +3759,11 @@ impl State {
 						Patch::Null => channel.tags = None,
 						Patch::Absent => {}
 					}
+					match patch.owner {
+						Patch::Value(owner) => channel.owner = Some(owner),
+						Patch::Null => channel.owner = None,
+						Patch::Absent => {}
+					}
 					if self.navigation_bytes() + self.permissions.bytes()
 						> model::account::MAX_BYTES
 					{
@@ -3996,7 +4020,11 @@ impl State {
 				mut messages,
 			} => {
 				if preload::is_preload(request) {
-					match self.preload.conversations.arrived(request, true) {
+					match self.preload.conversations.arrived(
+						request,
+						true,
+						std::time::Instant::now(),
+					) {
 						preload::Arrival::Adopted(own, _) => request = own,
 						preload::Arrival::Keep => return self.park_preloaded(channel, messages),
 						preload::Arrival::Drop => return,
@@ -4072,7 +4100,11 @@ impl State {
 					self.timeline.mark_start_loaded();
 				}
 				let r = self.timeline.finish_page(messages, older);
-				if r.is_ok() && jump {
+				let start = self.start_request.take() == Some(request);
+				if r.is_ok() && start {
+					// Even an empty page is the start: the view shows what sits above it.
+					self.start_jump = true;
+				} else if r.is_ok() && jump {
 					self.search_target = self.timeline.iter().next().map(|m| m.id);
 					if self.search_target.is_none() {
 						self.status = "No messages returned after this boundary; use Jump to present to reload";
@@ -4095,9 +4127,11 @@ impl State {
 			} => {
 				let mut adopted = false;
 				if preload::is_preload(request) {
-					let preload::Arrival::Adopted(own, _) =
-						self.preload.conversations.arrived(request, false)
-					else {
+					let preload::Arrival::Adopted(own, _) = self.preload.conversations.arrived(
+						request,
+						false,
+						std::time::Instant::now(),
+					) else {
 						return;
 					};
 					request = own;
@@ -4729,6 +4763,8 @@ impl State {
 		self.interactions.reset();
 		self.search_target = None;
 		self.restore_scroll = false;
+		self.start_jump = false;
+		self.start_request = None;
 		self.request += 1;
 		self.history_pending = false;
 		self.history_after = None;
@@ -5202,6 +5238,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			}],
 			selected: Some(Id(1)),
 			auth: auth::AuthState::Authenticated,
@@ -5288,6 +5325,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			}],
 			selected: Some(Id(1)),
 			auth: auth::AuthState::Authenticated,
@@ -5357,6 +5395,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			}],
 			selected: Some(Id(1)),
 			auth: auth::AuthState::Authenticated,
@@ -5507,6 +5546,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			}],
 			selected: Some(Id(1)),
 			auth: auth::AuthState::Authenticated,
@@ -5646,6 +5686,7 @@ mod tests {
 						member_list_id: None,
 						tags: None,
 						message_count: None,
+						owner: None,
 					})
 					.collect(),
 				..State::default()
@@ -5864,6 +5905,7 @@ mod tests {
 				member_list_id: Some("known-list".into()),
 				tags: None,
 				message_count: None,
+				owner: None,
 			};
 			let mut state = State {
 				user: Some(message(1).author),
@@ -5914,14 +5956,35 @@ mod tests {
 					kind: Patch::Absent,
 					message_count: Patch::Absent,
 					tags: Patch::Absent,
+					owner: Patch::Value(Id(4)),
 				}),
 			);
 			assert_eq!(state.channels[0].name, "Renamed");
+			assert_eq!(state.channels[0].owner, Some(Id(4)));
 			assert_eq!(state.channels[0].last_message, Some(Id(80)));
 			assert_eq!(
 				state.channels[0].member_list_id.as_deref(),
 				Some("known-list")
 			);
+			apply(
+				&mut state,
+				Event::ChannelChanged(ChannelPatch {
+					user_limit: Patch::Absent,
+					bitrate: Patch::Absent,
+					slowmode: Patch::Absent,
+					icon: model::Patch::Absent,
+					id: Id(1),
+					name: Patch::Absent,
+					last_message: Patch::Absent,
+					parent_id: Patch::Absent,
+					position: Patch::Absent,
+					kind: Patch::Absent,
+					message_count: Patch::Absent,
+					tags: Patch::Absent,
+					owner: Patch::Null,
+				}),
+			);
+			assert_eq!(state.channels[0].owner, None);
 			state.drafts.insert(Id(1), "Preserved draft".into());
 			state.history(None);
 			let old_request = state.request;
@@ -6031,6 +6094,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			}],
 			gateway_connected: true,
 			auth: auth::AuthState::Authenticated,
@@ -6482,6 +6546,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			};
 			apply(&mut state, Event::ChannelCreated(channel.clone()));
 			apply(&mut state, Event::ChannelCreated(channel));
@@ -6501,6 +6566,7 @@ mod tests {
 					kind: Patch::Absent,
 					message_count: Patch::Absent,
 					tags: Patch::Absent,
+					owner: Patch::Absent,
 				}),
 			);
 			assert_eq!(state.channels[0].parent_id, None);
@@ -6524,6 +6590,7 @@ mod tests {
 					kind: Patch::Value(4),
 					message_count: Patch::Absent,
 					tags: Patch::Absent,
+					owner: Patch::Absent,
 				}),
 			);
 			assert!(state.selected.is_none());
@@ -6550,6 +6617,7 @@ mod tests {
 						member_list_id: None,
 						tags: None,
 						message_count: None,
+						owner: None,
 					}),
 				);
 			}
@@ -6578,6 +6646,7 @@ mod tests {
 					member_list_id: None,
 					tags: None,
 					message_count: None,
+					owner: None,
 				}],
 				..State::default()
 			};
@@ -6774,6 +6843,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			}],
 			..State::default()
 		};
@@ -6918,6 +6988,7 @@ mod tests {
 			member_list_id: None,
 			tags: None,
 			message_count: None,
+			owner: None,
 		};
 		let guild = Guild {
 			banner: None,
@@ -7017,6 +7088,7 @@ mod tests {
 				member_list_id: None,
 				tags: None,
 				message_count: None,
+				owner: None,
 			};
 			let user = || User {
 				username: None,
@@ -7178,6 +7250,7 @@ mod tests {
 						member_list_id: None,
 						tags: None,
 						message_count: None,
+						owner: None,
 					}],
 				},
 			);

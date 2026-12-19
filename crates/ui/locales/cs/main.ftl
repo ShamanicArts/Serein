@@ -114,6 +114,7 @@ channel-pill-forum = Fórum
 channel-pill-post = Příspěvek
 channel-pill-message = zpráva
 reload-history = Načíst historii znovu
+jump-to-first-message = Přejít na první zprávu
 in-a-call = V hovoru
 members-description = Všichni s přístupem k této konverzaci.
 choose-conversation-people = Vyberte konverzaci, chcete-li zobrazit její členy.
@@ -198,6 +199,8 @@ account-badge-verified-bot-description = Ověřený bot účet
 account-badge-webhook = WEBHOOK
 # Context: name
 account-badge-webhook-description = Autor webhooku
+owner-badge-server = Vlastník serveru
+owner-badge-group-dm = Vlastník skupinového chatu
 
 ## crates/ui/src/account_menu.rs
 # Context: account_identity_card
@@ -3776,6 +3779,12 @@ settings-image-cache-days =
 ## crates/ui/src/slash_commands.rs
 # Context: argument
 slash-commands-argument-attachment-arguments-are-not-supported-yet = Argumenty příloh zatím nejsou podporovány.
+slash-commands-argument-choose-files = Vybrat soubory
+slash-commands-argument-file-optional = Nepovinné
+slash-commands-argument-remove-file = Odebrat soubor
+timeline-message-actions-apps = Aplikace
+user-menu-contents-apps = Aplikace
+slash-commands-argument-choose-file = Vyber soubor k připojení.
 # Context: argument
 slash-commands-argument-choose = Vybrat…
 # Context: argument

@@ -314,7 +314,7 @@ loading and synthetic checks do not establish live Discord challenge acceptance.
 
 ## Persistent tray icon and close behavior (October 2, 2026)
 
-Serein keeps its native tray/menu-bar icon while running, independently of the
+On Windows and Linux, Serein keeps its tray icon while running, independently of the
 on-by-default minimize-to-tray preference. The preference controls window Close:
 when enabled and registration is available, Close hides the window; otherwise
 Close follows ordinary exit checks. Turning the preference off or losing the
@@ -326,7 +326,10 @@ empty bottom workspace of its output through niri's IPC socket and Show moves it
 the focused workspace. That workspace is an ordinary one: the window shows in workspace
 indicators and can be reached by switching to it, after which it counts as visible again
 and Close parks it once more (single-output niri 26.04 checked by the contributor; multiple
-outputs and a full tray round trip in a release build are unverified).
+outputs and a full tray round trip in a release build are unverified). On Umbriel, which
+minimizes only floating windows, Close floats a tiled window through its IPC socket and then
+minimizes it (floating windows minimize directly); Show focuses it back and tiles a window
+Serein floated for parking again. Live Umbriel behavior is unverified.
 Show restores the window, and Quit follows the existing unsaved-work and download
 checks.
 
@@ -355,7 +358,16 @@ logic, with a 50 ms repaint request while a call is active. No audio device open
 merely to update the icon. Windows shell behavior remains unverified in this macOS
 repair session; synthetic update-state tests do not prove native shell behavior.
 
-macOS retains its 18-point template Serein menu-bar mark and Show/Quit actions.
+On macOS, turning off “Keep Serein in the menu bar” removes the status item
+immediately, including during calls. Turning it back on restores the icon and
+its menu. Closing the window keeps Serein running in either case. Click its
+Dock icon to reopen the window or use Command-Q to quit.
+
+To check on macOS, run `cargo run --locked --features demo -- --demo --demo-settings=general`.
+Turn the switch off, close the window, and reopen it from the Dock. Verify the
+icon stays absent throughout, then turn the switch on and check that exactly
+one icon appears.
+
 Linux uses ksni StatusNotifierItem with Show, Minimize and Quit. A StatusNotifier
 host is required. Packaged runs advertise a symbolic icon that GNOME and Plasma
 recolor for the panel; unpackaged or pixmap-only trays tint the fallback pixmap
@@ -372,6 +384,13 @@ for restoration or the named special workspace for hiding. A compositor rejectio
 falls back to `hl.dsp.window.move` with `follow = false`, preserving the workspace
 `address` when supplied, otherwise its numeric `id`. Transport failures are not
 retried. Workspace names are bounded and escaped before Lua dispatch.
+On Umbriel, a floating window minimizes natively and a tiled one is floated through its IPC
+socket (`$UMBRIEL_SOCKET`, else `umbriel-<display>.sock` in `XDG_RUNTIME_DIR`) and then
+minimized; Show focuses it back and tiles a window Serein floated for parking again.
+Pinned windows cannot minimize and stay visible. A Serein window already visible in a
+scratchpad is not hidden by Close (Umbriel owns pad visibility and Serein does not toggle
+the whole pad); if it remains visible, the next Close follows ordinary exit checks.
+Live Umbriel behavior is unverified.
 On KDE Plasma (`XDG_CURRENT_DESKTOP` contains `KDE`), Close loads a small KWin script
 over D-Bus (`org.kde.KWin` `/Scripting`) that minimizes Serein and skips the taskbar,
 pager and task switcher; Show and Quit unminimize and activate it first, so Quit no

@@ -114,6 +114,7 @@ channel-pill-forum = Forum
 channel-pill-post = Message
 channel-pill-message = message
 reload-history = Recharger l'historique
+jump-to-first-message = Aller au premier message
 in-a-call = Dans un appel
 members-description = Toutes les personnes ayant accès à cette conversation.
 choose-conversation-people = Choisissez une conversation pour voir ses membres.
@@ -198,6 +199,8 @@ account-badge-verified-bot-description = Compte de bot vérifié
 account-badge-webhook = WEBHOOK
 # Context: name
 account-badge-webhook-description = Auteur du webhook
+owner-badge-server = Propriétaire du serveur
+owner-badge-group-dm = Propriétaire du groupe
 
 ## crates/ui/src/account_menu.rs
 # Context: account_identity_card
@@ -3763,6 +3766,12 @@ settings-image-cache-days =
 ## crates/ui/src/slash_commands.rs
 # Context: argument
 slash-commands-argument-attachment-arguments-are-not-supported-yet = Les arguments de pièce jointe ne sont pas encore pris en charge.
+slash-commands-argument-choose-files = Choisir des fichiers
+slash-commands-argument-file-optional = Facultatif
+slash-commands-argument-remove-file = Supprimer le fichier
+timeline-message-actions-apps = Applications
+user-menu-contents-apps = Applications
+slash-commands-argument-choose-file = Choisissez un fichier à joindre.
 # Context: argument
 slash-commands-argument-choose = Choisir…
 # Context: argument
