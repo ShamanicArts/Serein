@@ -735,7 +735,6 @@ impl MessagingUi {
 					ui.spacing_mut().item_spacing.x = 6.0;
 					let response = ui.add(
 						egui::TextEdit::singleline(&mut self.settings.query)
-							.align(egui::Align2::LEFT_CENTER)
 							.hint_text(language.text("search"))
 							.char_limit(64)
 							.frame(egui::Frame::NONE)
@@ -792,11 +791,10 @@ impl MessagingUi {
 
 	fn account_page(&mut self, ui: &mut egui::Ui, state: &State) {
 		let colors = design::palette(ui);
-		let name = state
-			.user
-			.as_ref()
-			.map_or("Your account", |u| u.name.as_str())
-			.to_owned();
+		let name = state.user.as_ref().map_or_else(
+			|| crate::i18n::translate("your-account"),
+			|u| u.name.clone(),
+		);
 		egui::Frame::new()
 			.fill(colors.raised)
 			.stroke(egui::Stroke::new(1.0, colors.border))
@@ -862,7 +860,9 @@ impl MessagingUi {
 								account_row(
 									ui,
 									"settings-account-page-email-password-and-security",
-									"Managed in Discord",
+									&crate::i18n::translate(
+										"settings-account-page-managed-in-discord",
+									),
 								);
 							});
 						ui.add_space(12.0);
@@ -903,24 +903,24 @@ impl MessagingUi {
 					}
 				});
 			});
-		let label = if state.demo {
-			"Exit preview"
+		let label = crate::i18n::translate(if state.demo {
+			"exit-preview"
 		} else {
-			"Log out"
-		};
+			"log-out"
+		});
 		design::group(
 			ui,
 			&crate::i18n::translate("settings-account-page-session"),
 			|ui| {
 				if design::row(
 					ui,
-					label,
+					&label,
 					Some(if state.demo {
 						"settings-account-page-closes-the-offline-fixture-nothing-is-stored-for-the-preview"
 					} else {
 						"settings-account-page-removes-the-saved-login-and-clears-this-account-s-local"
 					}),
-					|ui| design::button(ui, label, design::ButtonKind::Danger),
+					|ui| design::button(ui, &label, design::ButtonKind::Danger),
 				)
 				.clicked()
 				{
@@ -1394,6 +1394,27 @@ impl MessagingUi {
 				}
 			},
 		);
+		design::group(ui, "settings-motion", |ui| {
+			design::row(
+				ui,
+				"settings-reduce-motion",
+				Some("settings-reduce-motion-description"),
+				|ui| {
+					if let Some(selected) = design::segmented(
+						ui,
+						&[
+							"settings-appearance-sync-with-system",
+							"settings-reduce-motion-on",
+							"settings-reduce-motion-off",
+						],
+						self.reduce_motion.index(),
+					) && let Some(choice) = model::ReduceMotion::from_index(selected)
+					{
+						self.reduce_motion = choice;
+					}
+				},
+			);
+		});
 		self.cosmetic_settings(ui);
 		self.layout_settings(ui, demo);
 	}
@@ -1968,6 +1989,23 @@ fn account_row(ui: &mut egui::Ui, label: &str, value: &str) {
 
 /// Sidebar entry in the settings modal; the selected page uses the strong surface and text.
 pub(super) fn nav_item(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
+	nav_entry(ui, label, None, selected)
+}
+/// [`nav_item`] with a leading icon.
+pub(super) fn nav_icon_item(
+	ui: &mut egui::Ui,
+	label: &str,
+	icon: crate::icons::Icon,
+	selected: bool,
+) -> egui::Response {
+	nav_entry(ui, label, Some(icon), selected)
+}
+fn nav_entry(
+	ui: &mut egui::Ui,
+	label: &str,
+	icon: Option<crate::icons::Icon>,
+	selected: bool,
+) -> egui::Response {
 	let label = crate::i18n::translate_if_key(label);
 	let colors = design::palette(ui);
 	let (rect, response) =
@@ -2018,17 +2056,24 @@ pub(super) fn nav_item(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::
 	} else {
 		colors.muted
 	};
+	let mut inset = 12.0;
+	if let Some(icon) = icon {
+		let center = egui::pos2(rect.left() + 21.0, rect.center().y);
+		let glyph = egui::Rect::from_center_size(center, egui::Vec2::splat(18.0));
+		crate::icons::paint(ui.painter(), icon, glyph, color);
+		inset = 40.0;
+	}
 	// Long localized page names elide inside the row; hovering shows the full name.
 	let mut job = egui::text::LayoutJob::simple_singleline(
 		label.clone(),
 		egui::FontId::new(15.0, design::medium_family(ui.ctx())),
 		color,
 	);
-	job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 24.0);
+	job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - inset - 12.0);
 	let galley = ui.painter().layout_job(job);
 	let elided = galley.elided;
 	ui.painter().galley(
-		egui::pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0),
+		egui::pos2(rect.left() + inset, rect.center().y - galley.size().y / 2.0),
 		galley,
 		color,
 	);
