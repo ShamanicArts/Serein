@@ -4,7 +4,6 @@ language-system = Sistem
 language-group = Dil
 language-label = Ekran dili
 language-description = Serein'in dilini seçin. Discord içeriği asla çevrilmez.
-section-user = Kullanıcı ayarları
 section-app = Uygulama ayarları
 section-customization = Özelleştirme
 page-account = Hesabım
@@ -38,7 +37,6 @@ description-updates = Bu cihazda Serein'i güncel tutun.
 description-extensions = Topluluk eklentilerini yönetin.
 description-themes = Bir topluluk teması seçin.
 theme-maker = Tema oluşturucu
-theme-maker-description = Senin olsun. Konuşmalarınızdaki değişiklikleri önizleyin.
 search = Aramak
 no-settings-found = Hiçbir ayar bulunamadı
 search-suggestion = Temayı, bildirimleri, sesi veya önbelleği deneyin.
@@ -91,6 +89,7 @@ direct-messages = Doğrudan Mesajlar
 find-conversation = Sohbet bul ya da başlat
 boost-goal = Boost hedefi
 boost-goal-count = { $boosts }/{ $goal } boost
+boost-goal-boosts = { $boosts } takviye
 boost-goal-complete = Boost hedefi 🎉
 find-conversation-tooltip = Yüklenen konuşmaları arayın (Ctrl/Cmd+K)
 friends = Arkadaşlar
@@ -104,7 +103,6 @@ hide-chat = Sohbeti gizle
 show-chat = Sohbeti göster
 guild-folders-mentions-above = Yukarıdaki okunmamış bahsetmelere git
 guild-folders-mentions-below = Aşağıdaki okunmamış bahsetmelere git
-settings-text-sizes = Metin boyutu
 settings-text-size-chat = Sohbet mesajları
 settings-text-size-channels = Kanal listesi
 settings-text-size-members = Üye listesi
@@ -479,6 +477,8 @@ message-requests-age-hours = {$count} sa önce
 message-requests-age-days = {$count} g önce
 # Context: label
 message-requests-age-month = 30 günden önce
+# Count of servers shared with the sender of a message request.
+message-requests-mutual-servers = { $count } ortak sunucu
 
 ## crates/ui/src/channel_menu.rs
 # Context: context
@@ -1168,8 +1168,6 @@ fonts-show-loading = Kurulu yazı tipleri yükleniyor…
 fonts-show-no-match = Aramanızla eşleşen kurulu yazı tipi yok.
 fonts-show-none-installed = Bu sistemde kurulu yazı tipi bulunamadı.
 # Context: show
-fonts-show-the-quick-brown-fox-jumps-over-the-lazy-dog-0123456789 = Hızlı kahverengi tilki tembel köpeğin üzerinden atlıyor. 0123456789
-# Context: show
 fonts-show-ttf-or-otf-up-to-32-mib-saved-on-this = TTF veya OTF, 32 MiB'ye kadar. Bu cihaza kaydedildi. Kod tek aralıklı yazı tipini korur.
 # Context: show
 fonts-show-typography = Tipografi
@@ -1690,8 +1688,6 @@ keybinds-row-reset = Sıfırla
 # Context: show_voice
 keybinds-show-voice-enable-global-keybinds = Genel tuş bağlantılarını etkinleştir
 # Context: show_voice
-keybinds-show-voice-global-availability = Küresel kullanılabilirlik
-# Context: show_voice
 keybinds-show-voice-use-voice-shortcuts-while-another-app-is-focused-when-off = Başka bir uygulamaya odaklanırken ses kısayollarını kullanın. Kapalıyken kısayollar yalnızca Serein odaklandığında çalışır.
 
 ## crates/ui/src/lib.rs
@@ -1923,14 +1919,6 @@ messaging-permissions-messaging-permissions-settings-try-again = Tekrar deneyin
 messaging-permissions-messaging-permissions-settings-your-account-uses-a-custom-in-game-dm-setting-select = Hesabınız özel bir oyun içi DM ayarı kullanıyor. Değiştirmek için bir seçenek seçin.
 # Context: messaging_permissions_settings
 messaging-permissions-messaging-permissions-settings-your-account-uses-a-custom-spam-filter-setting-select-an = Hesabınızda özel bir spam filtresi ayarı kullanılıyor. Değiştirmek için bir seçenek seçin.
-# Context: label
-messaging-permissions-tab-connected-games = Bağlantılı Oyunlar
-# Context: label
-messaging-permissions-tab-direct-messages = Doğrudan Mesajlar
-# Context: label
-messaging-permissions-tab-friend-requests = Arkadaşlık İstekleri
-# Context: label
-messaging-permissions-tab-spam = Spam Filtreleri
 
 ## crates/ui/src/notification_settings.rs
 # Context: notification_settings
@@ -1948,21 +1936,15 @@ notification-settings-notification-settings-enable-unread-message-badge = Okunma
 # Context: notification_settings
 notification-settings-notification-settings-for-per-channel-or-per-server-notifications-right-click-the = Kanal başına veya sunucu başına bildirimler için kanala veya sunucuya sağ tıklayın ve Bildirim Ayarları'nı seçin.
 # Context: notification_settings
-notification-settings-notification-settings-open = Aç
-# Context: notification_settings
 notification-settings-notification-settings-preview-sound = Sesi Önizle
 # Context: notification_settings
 notification-settings-notification-settings-push-to-talk-activate = Konuşmak için bas: başlat
 # Context: notification_settings
 notification-settings-notification-settings-push-to-talk-deactivate = Konuşmak için bas: bitir
 # Context: notification_settings
-notification-settings-notification-settings-ringtones-call-devices-and-microphone-processing = Zil sesleri, çağrı cihazları ve mikrofon işleme.
-# Context: notification_settings
 notification-settings-notification-settings-shows-a-red-badge-on-the-app-icon-when-you = Okunmamış mesajlarınız olduğunda uygulama simgesinde kırmızı bir rozet gösterir.
 # Context: notification_settings
 notification-settings-notification-settings-sound-volume = Ses Seviyesi
-# Context: notification_settings
-notification-settings-notification-settings-voice-video = Ses ve Video
 # Context: label
 notification-settings-tab-badges = Rozetler
 # Context: label
@@ -2035,6 +2017,12 @@ polls-card-end-confirm = Bu anket herkes için sonlandırılsın mı?
 polls-card-end-now = Şimdi sonlandır
 # Context: card
 polls-card-end-poll = Anketi sonlandır
+# Context: voters
+polls-voters-view = Oy verenleri görüntüle
+# Context: voters
+polls-voters-loading = Oy verenler yükleniyor…
+# Context: voters
+polls-voters-none = Bu yanıta kimse oy vermedi.
 # Context: creator
 polls-creator-title = Anket oluştur
 # Context: creator
@@ -2368,7 +2356,7 @@ reactions-show-users-reactions = Tepkiler
 # Context: show_users
 reactions-show-users-retry = Yeniden dene
 # Context: show_users
-reactions-show-users-showing-the-first-1-000-reactions = İlk 1000 tepki gösteriliyor.
+reactions-show-users-too-long = Bu liste herkesi gösteremeyecek kadar uzun.
 
 ## crates/ui/src/reading.rs
 # Context: chat_reading_settings
@@ -2414,6 +2402,10 @@ reading-chat-reading-settings-middle-click-scrolling-description = Kaydırmak i�
 reading-chat-reading-settings-compact-message-spacing = Sıkı mesaj aralığı
 # Context: chat_reading_settings
 reading-chat-reading-settings-tighter-gaps-between-message-groups = Mesaj grupları arasındaki daha dar boşluklar ekrana daha fazla mesaj sığdırır.
+# Context: chat_reading_settings
+reading-chat-reading-settings-show-avatars-in-compact-mode = Kompakt modda avatarları göster
+# Context: chat_reading_settings
+reading-chat-reading-settings-show-avatars-in-compact-mode-description = Kompakt mesajlar açıkken kullanıcı adlarının yanında küçük yazar avatarları.
 # Context: chat_reading_settings
 reading-chat-reading-settings-visible-chat-gifs-play-automatically = Görünür sohbet GIF'leri otomatik olarak oynatılır. Kapalıyken bir GIF, imleci üzerine getirdiğinizde veya açtığınızda oynatılır.
 # Context: layout_settings
@@ -3712,8 +3704,6 @@ settings-chat-settings-show-channels-you-cannot-currently-access = Şu anda eri�
 # Context: chat_settings
 settings-chat-settings-show-hidden-channels = Gizli kanalları göster
 # Context: chat_settings
-settings-chat-settings-emoji = Emoji
-# Context: chat_settings
 settings-chat-settings-suggest-nitro-emojis = Nitro gerektiren emojileri öner
 # Context: chat_settings
 settings-chat-settings-suggest-nitro-emojis-description = Nitro olmadan da animasyonlu ve diğer sunuculardaki emojileri : önerilerinde ve seçicide göster. Kapalıyken önerilerde gizlenir ve seçicide kilitlenir.
@@ -4198,6 +4188,8 @@ updates-update-settings-copy-system-and-client-environment-details-formatted-for
 # Context: update_settings
 updates-update-settings-could-not-load-or-save-update-preferences-changes-may-not = Güncelleme tercihleri ​​yüklenemedi veya kaydedilemedi. Değişiklikler yeniden başlatmadan sağ çıkamayabilir.
 # Context: update_settings
+updates-update-settings-macos-is-running-a-temporary-copy-of-serein-not-the-copy-in-your-applications-folder-quit-serein-then-in-finder-drag-the-original-serein-app-in-downloads-or-wherever-the-download-was-unpacked-into-applications-replacing-the-copy-there-if-asked-and-open-serein-from-applications-moving-the-app-while-serein-is-running-or-with-terminal-commands = macOS, Uygulamalar klasöründeki kopya yerine Serein’in geçici bir kopyasını çalıştırıyor. Serein’den çıkın, ardından Finder’da özgün Serein.app’i (İndirilenler’de veya indirilenin açıldığı yerde) Uygulamalar’a taşıyın; zaten Uygulamalar’daysa dışarı ve tekrar içeri taşıyın. Ayrıca Serein sürüm sayfasından yeni bir kopya indirip Uygulamalar’a taşıyabilirsiniz. Yeni bir kurulumu daha eski bir indirmeyle değiştirmeyin. Sonrasında Serein’i Uygulamalar’dan açın. Serein çalışırken uygulamayı taşımak ya da Terminal komutlarıyla taşımak işe yaramaz.
+# Context: update_settings
 updates-update-settings-download-update = Güncellemeyi indir
 # Context: update_settings
 updates-update-settings-download-updates-in-the-background-restart-when-you-are-ready = Güncellemeleri arka planda indirin. Hazır olduğunuzda yeniden başlayın. Serein hala başlangıçta ve bu kapalı olduğunda periyodik olarak kontrol ediyor.
@@ -4255,6 +4247,11 @@ updates-update-settings-timings-stages-and-failures-in-one-local-file-no-account
 updates-update-log-in-this-update = Bu güncellemede
 # Context: update_settings
 updates-update-settings-update-checks-are-disabled-in-debug-builds = Hata ayıklama yapılarında güncelleme kontrolleri devre dışı bırakılır.
+
+updates-helper-exited-with-code = Güncelleme yardımcısı hazır olmadan çıktı (çıkış kodu { $code }). Serein açık kalacak.
+updates-helper-exited = Güncelleme yardımcısı hazır olmadan çıktı. Serein açık kalacak.
+updates-helper-did-not-start-within-seconds = Güncelleme yardımcısı { $seconds } saniye içinde başlamadı. Serein açık kalacak.
+updates-helper-output = Yardımcı çıktısı: { $output }
 
 ## crates/ui/src/user_menu.rs
 # Context: contents
@@ -4926,7 +4923,6 @@ settings-text-replace-move-up = Kuralı yukarı taşı
 settings-text-replace-move-down = Kuralı aşağı taşı
 settings-text-replace-delete = Kuralı sil
 settings-text-replace-add = Değiştirme ekle
-settings-message-authors = İleti yazarları
 settings-motion = Hareket
 settings-reduce-motion = Hareketi azalt
 settings-reduce-motion-description = Menüler, iletişim kutuları ve paneller büyümeden, kaymadan ve solmadan hemen görünür.
@@ -5223,6 +5219,24 @@ badges-hide-levels = Seviyeleri gizle
 badges-manage = Rozetleri yönet
 page-language-time = Dil ve Saat
 description-language-time = Arayüz dili ve saatin gösterimi.
+page-quick = Hızlı Ayarlar
+description-quick = En çok değiştirilen ayarlar tek yerde.
+page-accessibility = Erişilebilirlik
+description-accessibility = Metin boyutu, yoğunluk, yakınlaştırma ve hareket.
+settings-search-accessibility-keywords = yazı tipi kaydırma animasyonlar aralık boşluk
+section-experience = Deneyim
+settings-related = İlgili ayarlar
+settings-preview-first = Mesajların böyle görünecek.
+settings-preview-second = İkinci satır aralığı gösterir.
+settings-preview-third = Bu da bir bağlantı:
+settings-accessibility-density = Görsel yoğunluk
+settings-accessibility-reset = Erişilebilirliği sıfırla
+settings-more-sounds = {$count} ses daha göster
+settings-more-sounds-description = Susturma, sağırlaştırma, aramalar, kamera ve ekran paylaşımı
+settings-cosmetics-choose = Neyin gösterileceğini seç
+settings-cosmetics-choose-description = Süslemeler, isimlikler, efektler, isim stilleri ve sunucu etiketleri
+settings-voice-advanced = Gelişmiş ses ayarları
+settings-voice-advanced-description = Mikrofon kalitesi ve aramalar arası geçiş
 time-format-group = Saat biçimi
 time-format-auto = Otomatik
 time-format-12-hour = 12 saat
@@ -5752,6 +5766,7 @@ server-audit-log-not-provided = Belirtilmedi
 voice-stop-watching-this-stream = Bu yayını izlemeyi bırak
 voice-connecting-to-stream = Yayına bağlanılıyor…
 voice-screen-share-requirements = Ekran paylaşımı, desteklenen bir masaüstünde bağlı bir arama ve video izni gerektirir.
+voice-screen-share-system-audio-failed = Sistem sesi durdu; video ses olmadan paylaşılmaya devam edecek. Çıkış aygıtınızı kontrol edin.
 markdown-unknown-game = Bilinmeyen oyun ({ $id })
 markdown-user-fallback = Kullanıcı { $id }
 markdown-copy-code = Kodu kopyala
@@ -6303,6 +6318,7 @@ notification-settings-sound-viewer-joined-stream = İzleyici yayına katıldı
 
 # Keyboard shortcut action labels and help
 keybinds-action-show-shortcuts = Klavye kısayolları listesini göster
+keybinds-action-open-settings = Ayarları aç
 keybinds-action-switch-conversation = Sohbeti değiştir
 keybinds-action-search-conversation = Geçerli sohbette ara
 keybinds-action-close-overlay = Ayarları veya iletişim kutusunu kapat
@@ -6401,6 +6417,8 @@ extensions-ui-description-anonymise-file-names = Eklediğin dosyalara rastgele a
 extensions-ui-description-clear-urls = Gönderdiğin URL'lerdeki izleme öğelerini otomatik kaldırır. Tüm platformlarda kullanılabilir.
 extensions-ui-description-copy-emoji-markdown = Emoji seçici ve tepkilerdeki emojileri <:blobcatcozy:1026533070955872337> gibi biçimli metin olarak kopyala.
 extensions-ui-description-reverse-image-search = Sağ tık menüsünden görselleri Google Lens, Bing, Yandex, TinEye veya SauceNAO ile ara.
+extensions-ui-description-thinner-dark-text = Koyu arka planlardaki açık renkli metni kenarlarını kalınlaştırmadan çizer; bir web tarayıcısına daha yakındır.
+extensions-ui-description-light-text = Normal metni, yazı tipinde varsa daha ince bir kesimle, açık ve koyu modda çizer.
 extensions-ui-description-message-delete-protector = Bu oturumda görülmüş mesajları silindikten sonra kırmızı gösterir. Devre dışı bırakınca veya çıkış yapınca temizlenir.
 voice-settings-suppression-low = Düşük
 voice-settings-suppression-high = Yüksek
@@ -6506,6 +6524,7 @@ sign-in-status-connecting = Discord’a bağlanılıyor…
 sign-in-status-reconnecting = Discord’a yeniden bağlanılıyor…
 sign-in-status-waiting = Discord’a giriş yapılması bekleniyor
 sign-in-status-crashed = Giriş penceresi beklenmedik şekilde kapandı. Tekrar deneyin.
+sign-in-status-webkit = Bu pencereyi açmak için WebKitGTK 6.0 gerekiyor. Yükleyip tekrar deneyin.
 sign-in-status-incomplete = Giriş tamamlanmadı. Tekrar deneyin.
 sign-in-status-expired = Oturumunuzun süresi doldu. Yeniden giriş yapın.
 sign-in-status-challenged = Discord, Serein’in gerçekleştiremediği bir güvenlik kontrolü istedi. Kontrolü resmî uygulamada tamamlayın.
@@ -6592,6 +6611,8 @@ server-boost-needs-two = 2. Seviyede açılır
 server-boost-needs-three = 3. Seviyede açılır
 server-boost-progress = Takviye ilerleme çubuğunu göster
 server-boost-progress-detail = Çubuk, kanal listesinde sunucu adının altında görünür.
+server-boost-banner-picker-title = Sunucu afişini seç
+server-boost-splash-picker-title = Davet arka planını seç
 server-boost-banner = Sunucu afişi arka planı
 server-boost-banner-detail = Kanal listesinin en üstünde gösterilir.
 server-boost-banner-size = En az 960×540, 16:9 oranında. PNG veya JPEG.
@@ -6608,6 +6629,7 @@ server-boost-vanity-save = Bağlantıyı ayarla
 server-soundboard-title = Ses Paneli
 server-soundboard-subtitle = Bu sunucudaki herkesin ses kanallarında çalabileceği ses tepkileri yükle.
 server-soundboard-upload = Ses yükle
+server-soundboard-picker-title = Bir ses seç
 server-soundboard-sounds = Sesler
 server-soundboard-slots = { $total } yuvanın { $free } tanesi boş
 server-soundboard-empty = Ses yok
@@ -7006,3 +7028,15 @@ forum-settings-module-1-week = 1 hafta
 forum-settings-module-24-hours = 24 saat
 forum-settings-module-3-days = 3 gün
 composer-placeholder-voice = { $channel } kanalına mesaj gönder
+server-file-picker-busy = Devam etmeden önce bir önceki dosya seçme penceresini kapatın.
+server-file-preparation-interrupted = Dosya hazırlığı kesintiye uğradı. Dosyayı yeniden seçin.
+server-file-open-error = Seçilen dosya açılamadı.
+server-file-regular-required = Normal bir dosya seçin.
+server-file-read-error = Seçilen dosya okunamadı.
+server-file-image-format = PNG, JPEG, GIF veya WebP biçiminde bir resim seçin.
+server-file-image-decode-error = Resmin biçimi desteklenmiyor veya resim çok büyük.
+server-file-image-prepare-error = Resim hazırlanamadı.
+server-file-manage-denied = Artık bu sunucuyu yönetme izniniz yok.
+server-guide-response-invalid = Sunucu rehberiyle ilgili yanıt geçersizdi.
+server-guide-queue-error = Sunucu rehberi isteği kuyruğa eklenemedi. Tekrar deneyin.
+server-members-ban-partial-error = Discord, seçilen üyelerden bazılarını yasaklayamadı.

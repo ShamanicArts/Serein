@@ -4,7 +4,6 @@ language-system = Systém
 language-group = Jazyk
 language-label = Jazyk zobrazení
 language-description = Zvolte jazyk aplikace Serein. Obsah Discordu se nepřekládá.
-section-user = Uživatelská nastavení
 section-app = Nastavení aplikace
 section-customization = Přizpůsobení
 page-account = Můj účet
@@ -38,7 +37,6 @@ description-updates = Udržujte Serein na tomto zařízení aktuální.
 description-extensions = Správa komunitních pluginů.
 description-themes = Výběr komunitního motivu.
 theme-maker = Tvůrce motivů
-theme-maker-description = Upravte si ho podle sebe. Změny uvidíte přímo v konverzacích.
 search = Hledat
 no-settings-found = Nebyla nalezena žádná nastavení
 search-suggestion = Zkuste motiv, oznámení, hlas nebo mezipaměť.
@@ -91,6 +89,11 @@ direct-messages = Přímé zprávy
 find-conversation = Najít nebo začít konverzaci
 boost-goal = Cíl boostů
 boost-goal-count = { $boosts }/{ $goal } boostů
+boost-goal-boosts = { $count ->
+    [one] { $count } boost
+    [few] { $count } boosty
+   *[other] { $count } boostů
+}
 boost-goal-complete = Cíl boostů 🎉
 find-conversation-tooltip = Hledat v načtených konverzacích (Ctrl/Cmd+K)
 friends = Přátelé
@@ -104,7 +107,6 @@ hide-chat = Skrýt chat
 show-chat = Zobrazit chat
 guild-folders-mentions-above = Přejít na nepřečtené zmínky nahoře
 guild-folders-mentions-below = Přejít na nepřečtené zmínky dole
-settings-text-sizes = Velikost textu
 settings-text-size-chat = Zprávy v chatu
 settings-text-size-channels = Seznam kanálů
 settings-text-size-members = Seznam členů
@@ -485,6 +487,13 @@ message-requests-age-hours = před {$count} h
 message-requests-age-days = před {$count} d
 # Context: label
 message-requests-age-month = před více než 30 d
+# Count of servers shared with the sender of a message request.
+message-requests-mutual-servers =
+    { $count ->
+        [one] { $count } společný server
+        [few] { $count } společné servery
+       *[other] { $count } společných serverů
+    }
 
 ## crates/ui/src/channel_menu.rs
 # Context: context
@@ -1177,8 +1186,6 @@ fonts-show-loading = Načítání nainstalovaných písem…
 fonts-show-no-match = Hledání neodpovídá žádné nainstalované písmo.
 fonts-show-none-installed = V tomto systému nebyla nalezena žádná nainstalovaná písma.
 # Context: show
-fonts-show-the-quick-brown-fox-jumps-over-the-lazy-dog-0123456789 = Rychlá hnědá liška přeskakuje líného psa. 0123456789
-# Context: show
 fonts-show-ttf-or-otf-up-to-32-mib-saved-on-this = Písma nainstalovaná v tomto zařízení, až 32 MiB. Kopie se uloží pro Serein. Kód si zachovává jednoprostorové písmo.
 # Context: show
 fonts-show-typography = Typografie
@@ -1699,8 +1706,6 @@ keybinds-row-reset = Resetovat
 # Context: show_voice
 keybinds-show-voice-enable-global-keybinds = Povolit globální klávesové zkratky
 # Context: show_voice
-keybinds-show-voice-global-availability = Globální dostupnost
-# Context: show_voice
 keybinds-show-voice-use-voice-shortcuts-while-another-app-is-focused-when-off = Používejte hlasové zkratky, když je zaměřena jiná aplikace. Když je vypnuto, zkratky fungují pouze při zaostření Serein.
 
 ## crates/ui/src/lib.rs
@@ -1932,14 +1937,6 @@ messaging-permissions-messaging-permissions-settings-try-again = Zkuste to znovu
 messaging-permissions-messaging-permissions-settings-your-account-uses-a-custom-in-game-dm-setting-select = Váš účet používá vlastní nastavení DM ve hře. Vyberte možnost, kterou chcete nahradit.
 # Context: messaging_permissions_settings
 messaging-permissions-messaging-permissions-settings-your-account-uses-a-custom-spam-filter-setting-select-an = Váš účet používá vlastní nastavení filtru spamu. Vyberte možnost, kterou chcete nahradit.
-# Context: label
-messaging-permissions-tab-connected-games = Propojené hry
-# Context: label
-messaging-permissions-tab-direct-messages = Přímé zprávy
-# Context: label
-messaging-permissions-tab-friend-requests = Žádosti o přátelství
-# Context: label
-messaging-permissions-tab-spam = Filtry spamu
 
 ## crates/ui/src/notification_settings.rs
 # Context: notification_settings
@@ -1957,21 +1954,15 @@ notification-settings-notification-settings-enable-unread-message-badge = Povoli
 # Context: notification_settings
 notification-settings-notification-settings-for-per-channel-or-per-server-notifications-right-click-the = Pro upozornění na kanál nebo server klikněte pravým tlačítkem na kanál nebo server a vyberte Nastavení upozornění.
 # Context: notification_settings
-notification-settings-notification-settings-open = Otevřít
-# Context: notification_settings
 notification-settings-notification-settings-preview-sound = Náhled zvuku
 # Context: notification_settings
 notification-settings-notification-settings-push-to-talk-activate = Aktivace push to talk
 # Context: notification_settings
 notification-settings-notification-settings-push-to-talk-deactivate = Deaktivace push to talk
 # Context: notification_settings
-notification-settings-notification-settings-ringtones-call-devices-and-microphone-processing = Zpracování vyzváněcích tónů, hovorových zařízení a mikrofonu.
-# Context: notification_settings
 notification-settings-notification-settings-shows-a-red-badge-on-the-app-icon-when-you = Když máte nepřečtené zprávy, zobrazí na ikoně aplikace červený odznak.
 # Context: notification_settings
 notification-settings-notification-settings-sound-volume = Hlasitost zvuku
-# Context: notification_settings
-notification-settings-notification-settings-voice-video = Hlas a video
 # Context: label
 notification-settings-tab-badges = Odznaky
 # Context: label
@@ -2044,6 +2035,12 @@ polls-card-end-confirm = Ukončit tuto anketu pro všechny?
 polls-card-end-now = Ukončit nyní
 # Context: card
 polls-card-end-poll = Ukončit anketu
+# Context: voters
+polls-voters-view = Zobrazit hlasující
+# Context: voters
+polls-voters-loading = Načítání hlasujících…
+# Context: voters
+polls-voters-none = Pro tuto odpověď nikdo nehlasoval.
 # Context: creator
 polls-creator-title = Vytvořit anketu
 # Context: creator
@@ -2377,7 +2374,7 @@ reactions-show-users-reactions = Reakce
 # Context: show_users
 reactions-show-users-retry = Zkuste to znovu
 # Context: show_users
-reactions-show-users-showing-the-first-1-000-reactions = Zobrazuje se prvních 1 000 reakcí.
+reactions-show-users-too-long = Tento seznam je příliš dlouhý, takže nelze zobrazit všechny.
 
 ## crates/ui/src/reading.rs
 # Context: chat_reading_settings
@@ -2422,7 +2419,11 @@ reading-chat-reading-settings-middle-click-scrolling-description = Stiskněte ko
 # Context: chat_reading_settings
 reading-chat-reading-settings-compact-message-spacing = Kompaktní zprávy
 # Context: chat_reading_settings
-reading-chat-reading-settings-tighter-gaps-between-message-groups = Jména vedle zpráv bez avatarů, s menšími mezerami mezi zprávami a oddělovači.
+reading-chat-reading-settings-tighter-gaps-between-message-groups = Jména vedle zpráv, s menšími mezerami mezi zprávami a oddělovači.
+# Context: chat_reading_settings
+reading-chat-reading-settings-show-avatars-in-compact-mode = Zobrazovat avatary v kompaktním režimu
+# Context: chat_reading_settings
+reading-chat-reading-settings-show-avatars-in-compact-mode-description = Malé avatary autorů vedle uživatelských jmen, když je zapnutý kompaktní režim.
 # Context: chat_reading_settings
 reading-chat-reading-settings-visible-chat-gifs-play-automatically = Viditelné GIFy chatu se přehrávají automaticky. Když je to vypnuté, GIF se přehraje, když na něj najedete myší nebo ho otevřete.
 # Context: layout_settings
@@ -3723,8 +3724,6 @@ settings-chat-settings-show-channels-you-cannot-currently-access = Zobrazit kan�
 # Context: chat_settings
 settings-chat-settings-show-hidden-channels = Zobrazit skryté kanály
 # Context: chat_settings
-settings-chat-settings-emoji = Emoji
-# Context: chat_settings
 settings-chat-settings-suggest-nitro-emojis = Navrhovat emoji vyžadující Nitro
 # Context: chat_settings
 settings-chat-settings-suggest-nitro-emojis-description = Nabízet animované emoji a emoji z jiných serverů v návrzích : a ve výběru i bez Nitra. Když je vypnuto, jsou skryté v návrzích a zamčené ve výběru.
@@ -4218,6 +4217,8 @@ updates-update-settings-copy-system-and-client-environment-details-formatted-for
 # Context: update_settings
 updates-update-settings-could-not-load-or-save-update-preferences-changes-may-not = Nelze načíst nebo uložit předvolby aktualizace. Změny nemusí přežít restart.
 # Context: update_settings
+updates-update-settings-macos-is-running-a-temporary-copy-of-serein-not-the-copy-in-your-applications-folder-quit-serein-then-in-finder-drag-the-original-serein-app-in-downloads-or-wherever-the-download-was-unpacked-into-applications-replacing-the-copy-there-if-asked-and-open-serein-from-applications-moving-the-app-while-serein-is-running-or-with-terminal-commands = macOS spouští dočasnou kopii Sereinu, ne tu ve složce Aplikace. Ukončete Serein a pak ve Finderu přesuňte původní Serein.app (ze složky Stažené položky nebo odkud byl archiv rozbalen) do složky Aplikace, případně ji ve Finderu přeneste ven a zpět, pokud už ve složce Aplikace je; můžete si také stáhnout čerstvou kopii ze stránky vydání Sereinu a přesunout ji do složky Aplikace. Novější instalaci nenahrazujte starším staženým souborem. Poté otevřete Serein ze složky Aplikace. Přesunutí aplikace za běhu Sereinu nebo příkazy v Terminálu nepomůže.
+# Context: update_settings
 updates-update-settings-download-update = Stáhnout aktualizaci
 # Context: update_settings
 updates-update-settings-download-updates-in-the-background-restart-when-you-are-ready = Stahujte aktualizace na pozadí. Restartujte, až budete připraveni. Serein stále kontroluje při spuštění a pravidelně, když je vypnutý.
@@ -4275,6 +4276,11 @@ updates-update-settings-timings-stages-and-failures-in-one-local-file-no-account
 updates-update-log-in-this-update = V této aktualizaci
 # Context: update_settings
 updates-update-settings-update-checks-are-disabled-in-debug-builds = Kontroly aktualizací jsou v ladicích sestaveních zakázány.
+
+updates-helper-exited-with-code = Pomocný program aktualizace skončil před připraveností (kód ukončení { $code }). Serein zůstane otevřený.
+updates-helper-exited = Pomocný program aktualizace skončil před připraveností. Serein zůstane otevřený.
+updates-helper-did-not-start-within-seconds = Pomocný program aktualizace se nespustil do { $seconds } sekund. Serein zůstane otevřený.
+updates-helper-output = Výstup pomocného programu: { $output }
 
 ## crates/ui/src/user_menu.rs
 # Context: contents
@@ -4946,7 +4952,6 @@ settings-text-replace-move-up = Posunout pravidlo nahoru
 settings-text-replace-move-down = Posunout pravidlo dolů
 settings-text-replace-delete = Odstranit pravidlo
 settings-text-replace-add = Přidat nahrazení
-settings-message-authors = Autoři zpráv
 settings-motion = Pohyb
 settings-reduce-motion = Omezit pohyb
 settings-reduce-motion-description = Nabídky, dialogy a panely se zobrazí hned, bez zvětšování, posouvání a prolínání.
@@ -5244,6 +5249,24 @@ badges-hide-levels = Skrýt úrovně
 badges-manage = Spravovat odznaky
 page-language-time = Jazyk a čas
 description-language-time = Jazyk rozhraní a zobrazení času.
+page-quick = Rychlé nastavení
+description-quick = Nejčastěji měněná nastavení na jednom místě.
+page-accessibility = Přístupnost
+description-accessibility = Velikost textu, hustota, přiblížení a pohyb.
+settings-search-accessibility-keywords = písmo font posouvání rolování animace rozestupy mezery
+section-experience = Prostředí
+settings-related = Související nastavení
+settings-preview-first = Takhle budou vypadat vaše zprávy.
+settings-preview-second = Druhý řádek ukazuje rozestupy.
+settings-preview-third = A tady je odkaz:
+settings-accessibility-density = Hustota zobrazení
+settings-accessibility-reset = Obnovit přístupnost
+settings-more-sounds = Zobrazit další zvuky ({$count})
+settings-more-sounds-description = Ztlumení, vypnutí zvuku, hovory, kamera a sdílení obrazovky
+settings-cosmetics-choose = Vybrat, co zobrazovat
+settings-cosmetics-choose-description = Dekorace, jmenovky, efekty, styly jmen a značky serverů
+settings-voice-advanced = Pokročilá nastavení hlasu
+settings-voice-advanced-description = Kvalita mikrofonu a přepínání mezi hovory
 time-format-group = Formát času
 time-format-auto = Automaticky
 time-format-12-hour = 12hodinový
@@ -5868,6 +5891,7 @@ server-audit-log-not-provided = Neuvedeno
 voice-stop-watching-this-stream = Přestat sledovat tento stream
 voice-connecting-to-stream = Připojování ke streamu…
 voice-screen-share-requirements = Sdílení obrazovky vyžaduje připojený hovor a oprávnění k videu na podporovaném počítači.
+voice-screen-share-system-audio-failed = Systémový zvuk se zastavil; video bude i nadále sdíleno bez zvuku. Zkontrolujte výstupní zařízení.
 markdown-unknown-game = Neznámá hra ({ $id })
 markdown-user-fallback = Uživatel { $id }
 markdown-copy-code = Kopírovat kód
@@ -6429,6 +6453,7 @@ notification-settings-sound-viewer-joined-stream = Divák se připojil ke stream
 
 # Keyboard shortcut action labels and help
 keybinds-action-show-shortcuts = Zobrazit seznam klávesových zkratek
+keybinds-action-open-settings = Otevřít nastavení
 keybinds-action-switch-conversation = Přepnout konverzaci
 keybinds-action-search-conversation = Prohledat aktuální konverzaci
 keybinds-action-close-overlay = Zavřít nastavení nebo dialog
@@ -6527,6 +6552,8 @@ extensions-ui-description-anonymise-file-names = Připojeným souborům přiděl
 extensions-ui-description-clear-urls = Automaticky odstraňuje sledovací prvky z odesílaných adres URL. Dostupné na všech platformách.
 extensions-ui-description-copy-emoji-markdown = Kopírujte emoji z výběru a reakcí jako formátovaný text, např. <:blobcatcozy:1026533070955872337>.
 extensions-ui-description-reverse-image-search = Vyhledejte obrázek v Google Lens, Bing, Yandex, TinEye nebo SauceNAO z kontextové nabídky.
+extensions-ui-description-thinner-dark-text = Vykresluje světlý text na tmavém pozadí bez zesílení okrajů, blíže webovému prohlížeči.
+extensions-ui-description-light-text = Vykresluje běžný text tenčím řezem písma, pokud ho písmo má, ve světlém i tmavém režimu.
 extensions-ui-description-message-delete-protector = Po odstranění zobrazí dříve viděné zprávy této relace červeně. Vymažou se po vypnutí nebo odhlášení.
 voice-settings-suppression-low = Nízká
 voice-settings-suppression-high = Vysoká
@@ -6632,6 +6659,7 @@ sign-in-status-connecting = Připojování k Discordu…
 sign-in-status-reconnecting = Opětovné připojování k Discordu…
 sign-in-status-waiting = Čeká se na přihlášení k Discordu
 sign-in-status-crashed = Přihlašovací okno se nečekaně zavřelo. Zkuste to znovu.
+sign-in-status-webkit = K otevření tohoto okna je potřeba WebKitGTK 6.0. Nainstalujte ho a zkuste to znovu.
 sign-in-status-incomplete = Přihlášení nebylo dokončeno. Zkuste to znovu.
 sign-in-status-expired = Platnost relace vypršela. Přihlaste se znovu.
 sign-in-status-challenged = Discord vyžaduje bezpečnostní kontrolu, kterou Serein nedokáže provést. Dokončete ji v oficiální aplikaci.
@@ -6719,6 +6747,8 @@ server-boost-needs-two = Odemkne se na úrovni 2
 server-boost-needs-three = Odemkne se na úrovni 3
 server-boost-progress = Zobrazit ukazatel postupu boostů
 server-boost-progress-detail = Ukazatel se zobrazuje pod názvem serveru v seznamu kanálů.
+server-boost-banner-picker-title = Vyberte banner serveru
+server-boost-splash-picker-title = Vyberte pozadí pozvánky
 server-boost-banner = Pozadí banneru serveru
 server-boost-banner-detail = Zobrazuje se nahoře v seznamu kanálů.
 server-boost-banner-size = Alespoň 960×540 v poměru 16:9. PNG nebo JPEG.
@@ -6735,6 +6765,7 @@ server-boost-vanity-save = Nastavit odkaz
 server-soundboard-title = Soundboard
 server-soundboard-subtitle = Nahrajte zvukové reakce, které může kdokoli na tomto serveru přehrát v hlasových kanálech.
 server-soundboard-upload = Nahrát zvuk
+server-soundboard-picker-title = Vyberte zvuk
 server-soundboard-sounds = Zvuky
 server-soundboard-slots = Volné sloty: { $free } z { $total }
 server-soundboard-empty = Žádné zvuky
@@ -7138,3 +7169,15 @@ forum-settings-module-1-week = 1 týden
 forum-settings-module-24-hours = 24 hodin
 forum-settings-module-3-days = 3 dny
 composer-placeholder-voice = Zpráva do { $channel }
+server-file-picker-busy = Nejprve zavřete předchozí dialog pro výběr souboru.
+server-file-preparation-interrupted = Příprava souboru byla přerušena. Vyberte jej znovu.
+server-file-open-error = Vybraný soubor se nepodařilo otevřít.
+server-file-regular-required = Vyberte běžný soubor.
+server-file-read-error = Vybraný soubor se nepodařilo přečíst.
+server-file-image-format = Vyberte obrázek ve formátu PNG, JPEG, GIF nebo WebP.
+server-file-image-decode-error = Formát obrázku není podporován nebo je obrázek příliš velký.
+server-file-image-prepare-error = Obrázek se nepodařilo připravit.
+server-file-manage-denied = Tento server už nemůžete spravovat.
+server-guide-response-invalid = Odpověď týkající se průvodce serverem byla neplatná.
+server-guide-queue-error = Požadavek týkající se průvodce serverem se nepodařilo zařadit do fronty. Zkuste to znovu.
+server-members-ban-partial-error = Discord nemohl některým z vybraných členů zakázat přístup.

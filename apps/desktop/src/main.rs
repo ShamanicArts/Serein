@@ -122,6 +122,7 @@ fn main() -> eframe::Result {
 			std::process::exit(2);
 		}
 	}
+	platform::vulkan_drivers::skip_absent_hardware();
 	platform::memory::tune_allocator();
 	#[cfg(all(debug_assertions, feature = "demo"))]
 	if std::env::args().any(|arg| arg == "--demo")
@@ -1213,6 +1214,9 @@ struct Desktop {
 	reading: reading_settings::ReadingSettings,
 	app_settings: app_settings::Settings,
 	font_picker: Option<std::sync::mpsc::Receiver<font_import::Selected>>,
+	/// Whether the applied custom font's light face was requested, and its pending load.
+	font_light: bool,
+	font_light_load: Option<std::sync::mpsc::Receiver<font_import::Selected>>,
 	font_families: Option<std::sync::mpsc::Receiver<Vec<String>>>,
 	updater: updater::Updater,
 	game_activity: toggle_setting::Settings,
@@ -1670,6 +1674,7 @@ fn demo_fetch(command: &Command) -> bool {
 		),
 		Command::StickerPacks
 		| Command::Sticker(_)
+		| Command::PollVoters(_)
 		| Command::ApplicationCommands { .. }
 		| Command::MemberSearch(_)
 		| Command::Invite { .. }
@@ -1825,8 +1830,10 @@ impl Desktop {
 		preferences: Result<local_store::AppPreferences, local_store::StoreError>,
 		local_store: Option<local_store::LocalStore>,
 	) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
+		#[cfg(target_os = "linux")]
+		ui::fonts::store_inflated_with(platform::mapped_file::store);
 		ui::fonts::install(&cc.egui_ctx);
-		ui::emoji::install(&cc.egui_ctx)?;
+		ui::emoji::install(&cc.egui_ctx);
 		ui::icons::install(&cc.egui_ctx);
 		#[cfg(feature = "demo")]
 		if demo {
@@ -3040,6 +3047,8 @@ impl Desktop {
 			reading,
 			app_settings,
 			font_picker: None,
+			font_light: false,
+			font_light_load: None,
 			font_families: None,
 			updater: updater::Updater::new(
 				demo,
@@ -3420,6 +3429,7 @@ impl Desktop {
 		match result {
 			Ok(font) => {
 				ui::fonts::apply_custom(ctx, font.as_ref());
+				self.font_light = false;
 				self.messaging.custom_font.name = font.as_ref().map(|font| font.name.clone());
 				self.messaging.custom_font.status = "";
 			}
@@ -3440,7 +3450,40 @@ impl Desktop {
 			};
 		}
 	}
+	/// Loads the custom font's light face once each time the `light_text` tweak turns on. The saved
+	/// font stays the regular face, and a family that cannot be loaded keeps the face it shows.
+	fn sync_light_font(&mut self, ctx: &egui::Context) {
+		if !self
+			.messaging
+			.interface_tweak_on(::extensions::InterfaceTweak::LightText)
+		{
+			self.font_light = false;
+			self.font_light_load = None;
+			return;
+		}
+		if let Some(load) = &self.font_light_load {
+			match load.try_recv() {
+				Ok(result) => {
+					self.font_light_load = None;
+					if let Ok(Some(font)) = result
+						&& self.messaging.custom_font.name.as_ref() == Some(&font.name)
+					{
+						ui::fonts::apply_light_face(ctx, &font);
+					}
+				}
+				Err(std::sync::mpsc::TryRecvError::Empty) => return,
+				Err(std::sync::mpsc::TryRecvError::Disconnected) => self.font_light_load = None,
+			}
+		}
+		if !self.font_light
+			&& let Some(name) = self.messaging.custom_font.name.clone()
+		{
+			self.font_light = true;
+			self.font_light_load = Some(font_import::load(&self.runtime, ctx, name, true));
+		}
+	}
 	fn sync_fonts(&mut self, ctx: &egui::Context) {
+		self.sync_light_font(ctx);
 		if let Some(picker) = &self.font_picker {
 			let result = match picker.try_recv() {
 				Ok(result) => Some(result),
@@ -3482,7 +3525,7 @@ impl Desktop {
 			match action {
 				ui::fonts::Action::List => {}
 				ui::fonts::Action::Select(family) => {
-					self.font_picker = Some(font_import::load(&self.runtime, ctx, family));
+					self.font_picker = Some(font_import::load(&self.runtime, ctx, family, false));
 					self.messaging.custom_font.busy = true;
 					self.messaging.custom_font.status = "Loading font…";
 				}
@@ -4426,10 +4469,11 @@ impl Desktop {
 					channel,
 					guild,
 					request,
+					..
 				} => Event::ApplicationCommands {
 					channel,
 					request,
-					result: Ok(slash_demo::catalog(guild)),
+					result: Ok((slash_demo::catalog(guild), None)),
 				},
 				Command::Interaction(request) => {
 					if matches!(
@@ -4650,6 +4694,7 @@ impl Desktop {
 				Command::Polls(request) => {
 					polls_demo::respond(&self.state, request, &mut self.synthetic_id)
 				}
+				Command::PollVoters(request) => polls_demo::voters(&self.state, request),
 				Command::Reactions(command) => {
 					use client_core::reactions::{Command as R, Event as E};
 					Event::Reactions(match command {
@@ -6654,6 +6699,9 @@ impl Desktop {
 			return;
 		}
 		if let Some(window_blur) = &mut self.window_blur {
+			if window_blur.clear_surface() {
+				ctx.request_repaint();
+			}
 			#[cfg(target_os = "linux")]
 			{
 				let shape = custom_alpha.then(|| {
@@ -6723,7 +6771,12 @@ fn audio_attachment_rendered(
 	attachment: &model::Attachment,
 	origin: ui::AudioOrigin,
 ) -> bool {
-	state.timeline.get_display(id).is_some_and(|message| {
+	// A thread's starter is drawn like a timeline message but is kept outside the timeline.
+	let message = state
+		.timeline
+		.get_display(id)
+		.or_else(|| state.thread_starter().filter(|message| message.id == id));
+	message.is_some_and(|message| {
 		message.channel == channel
 			&& match origin {
 				ui::AudioOrigin::Attachment => message.attachments.contains(attachment),
@@ -7017,6 +7070,14 @@ impl eframe::App for Desktop {
 		}
 	}
 	fn on_exit(&mut self) {
+		// Last chance for a folder saved as the window closed: no later frame
+		// queues preferences, so store the finished save's folder here.
+		if let Some(folder) = self.downloads.take_saved_folder() {
+			self.app_settings.remember_save_folder(folder);
+		}
+		if !self.fixture_only && !self.state.demo {
+			self.app_settings.flush_on_exit();
+		}
 		diagnostics::record(
 			diagnostics::Category::App,
 			diagnostics::Level::Info,
@@ -7778,6 +7839,10 @@ impl eframe::App for Desktop {
 			}
 			downloads::Status::Failed(error) => (*error).into(),
 		};
+		// After the poll, so a save it reports as finished has already left its folder.
+		if let Some(folder) = self.downloads.take_saved_folder() {
+			self.app_settings.remember_save_folder(folder);
+		}
 		self.messaging.downloads().active = self.downloads.is_active();
 		self.messaging.downloads().status = download_status;
 		if close_requested && self.extensions.cleanup_pending() {
@@ -7877,7 +7942,19 @@ impl eframe::App for Desktop {
 					egui::Frame::NONE
 						.fill(ui::design::window_palette(ui).surface)
 						.stroke(egui::Stroke::new(1.0, p.border))
-						.inner_margin(egui::Margin::symmetric(16, 0)),
+						.inner_margin(egui::Margin {
+							left: 16,
+							right: if (ui::design::WINDOW_CONTROLS_WIDTH > 0.0
+								|| self.messaging.uses_custom_title_bar())
+								&& !self.messaging.uses_native_title_bar()
+							{
+								0
+							} else {
+								16
+							},
+							top: 0,
+							bottom: 0,
+						}),
 				)
 				.show(ui, |ui| {
 					if !self.messaging.uses_native_title_bar() {
@@ -8233,6 +8310,7 @@ impl eframe::App for Desktop {
 					self.runtime.handle(),
 					&ctx,
 					self.window.clone(),
+					self.app_settings.current.save_folder.as_deref(),
 				) {
 				self.state.status = error;
 			}
@@ -8253,6 +8331,7 @@ impl eframe::App for Desktop {
 					self.runtime.handle(),
 					&ctx,
 					self.window.clone(),
+					self.app_settings.current.save_folder.as_deref(),
 				) {
 				self.state.status = error;
 			}
@@ -8404,7 +8483,7 @@ impl eframe::App for Desktop {
 					_ => self.state.can_manage_guild(scope.1),
 				};
 				let result = if scope.0 != self.state.generation || !allowed {
-					Err("You can no longer manage this server")
+					Err("server-file-manage-denied")
 				} else {
 					self.server_upload.start(
 						scope,
@@ -8833,6 +8912,74 @@ mod tests {
 		// Hiding to the tray, closing and sign-out still end every player.
 		assert_eq!(media_stop(true, true, false), Everything);
 		assert_eq!(media_stop(false, false, true), Everything);
+	}
+	/// The logic pass stops audio of a deleted message while the window is minimized; a
+	/// thread's starter is kept outside the timeline and needs the same.
+	#[test]
+	fn thread_starter_audio_is_tracked_until_the_starter_is_deleted() {
+		let mut state = test_support::chat_demo_state();
+		let permissions = test_support::permission_snapshot(&state);
+		state.permissions.replace(permissions).unwrap();
+		let (thread, parent) = state
+			.channels
+			.iter()
+			.find(|c| {
+				matches!(c.kind, 10..=12)
+					&& c.parent_id
+						.and_then(|id| state.channel(id))
+						.is_some_and(|p| matches!(p.kind, 0 | 5))
+			})
+			.map(|c| (c.id, c.parent_id.unwrap()))
+			.expect("fixture thread under a text channel");
+		state.select(thread);
+		let Some(client_core::Command::ThreadStarter { request, .. }) =
+			state.request_thread_starter()
+		else {
+			panic!("thread requests its starter");
+		};
+		let attachment = model::Attachment {
+			id: model::Id(10),
+			filename: "synthetic-clip.mp3".into(),
+			description: None,
+			content_type: Some("audio/mpeg".into()),
+			size: 64,
+			media: model::EmbedMedia::default(),
+			spoiler: false,
+			duration_ms: None,
+			waveform: vec![],
+		};
+		let mut starter = test_support::message(thread.0, parent);
+		starter.attachments = vec![attachment.clone()];
+		state.apply(Envelope {
+			generation: state.generation,
+			event: Event::ThreadStarter {
+				thread,
+				request,
+				result: Ok(starter),
+			},
+		});
+		let origin = ui::AudioOrigin::Attachment;
+		assert!(audio_attachment_rendered(
+			&state,
+			parent,
+			thread,
+			&attachment,
+			origin
+		));
+		state.apply(Envelope {
+			generation: state.generation,
+			event: Event::Delete {
+				channel: parent,
+				id: thread,
+			},
+		});
+		assert!(!audio_attachment_rendered(
+			&state,
+			parent,
+			thread,
+			&attachment,
+			origin
+		));
 	}
 	#[test]
 	fn deleted_audio_keeps_playing_only_while_its_card_is_retained() {

@@ -4,7 +4,6 @@ language-system = Sistema
 language-group = Lingua
 language-label = Lingua di visualizzazione
 language-description = Scegli la lingua di Serein. Il contenuto di Discord non viene mai tradotto.
-section-user = Impostazioni utente
 section-app = Impostazioni dell'app
 section-customization = Personalizzazione
 page-account = Il mio conto
@@ -38,7 +37,6 @@ description-updates = Mantieni aggiornato Serein su questo dispositivo.
 description-extensions = Gestisci i plugin della community.
 description-themes = Scegli un tema comunitario.
 theme-maker = Creatore di temi
-theme-maker-description = Rendilo tuo. Visualizza in anteprima le modifiche nelle tue conversazioni.
 search = Ricerca
 no-settings-found = Nessuna impostazione trovata
 search-suggestion = Prova tema, notifiche, voce o cache.
@@ -91,6 +89,7 @@ direct-messages = Messaggi diretti
 find-conversation = Trova o inizia una conversazione
 boost-goal = Obiettivo boost
 boost-goal-count = { $boosts }/{ $goal } boost
+boost-goal-boosts = { $boosts } boost
 boost-goal-complete = Obiettivo boost 🎉
 find-conversation-tooltip = Cerca le conversazioni caricate (Ctrl/Cmd+K)
 friends = Amici
@@ -104,7 +103,6 @@ hide-chat = Nascondi chat
 show-chat = Mostra chat
 guild-folders-mentions-above = Vai alle menzioni non lette in alto
 guild-folders-mentions-below = Vai alle menzioni non lette in basso
-settings-text-sizes = Dimensione del testo
 settings-text-size-chat = Messaggi della chat
 settings-text-size-channels = Elenco canali
 settings-text-size-members = Elenco membri
@@ -478,6 +476,8 @@ message-requests-age-hours = {$count} h fa
 message-requests-age-days = {$count} g fa
 # Context: label
 message-requests-age-month = più di 30 g fa
+# Count of servers shared with the sender of a message request.
+message-requests-mutual-servers = { $count } server in comune
 
 ## crates/ui/src/channel_menu.rs
 # Context: context
@@ -1167,8 +1167,6 @@ fonts-show-loading = Caricamento dei font installati…
 fonts-show-no-match = Nessun font installato corrisponde alla ricerca.
 fonts-show-none-installed = Nessun font installato trovato su questo sistema.
 # Context: show
-fonts-show-the-quick-brown-fox-jumps-over-the-lazy-dog-0123456789 = La veloce volpe marrone salta sopra il cane pigro. 0123456789
-# Context: show
 fonts-show-ttf-or-otf-up-to-32-mib-saved-on-this = TTF o OTF, fino a 32 MiB. Salvato su questo dispositivo. Il codice mantiene il carattere a spaziatura fissa.
 # Context: show
 fonts-show-typography = Tipografia
@@ -1689,8 +1687,6 @@ keybinds-row-reset = Reset
 # Context: show_voice
 keybinds-show-voice-enable-global-keybinds = Abilita le combinazioni di tasti globali
 # Context: show_voice
-keybinds-show-voice-global-availability = Disponibilità globale
-# Context: show_voice
 keybinds-show-voice-use-voice-shortcuts-while-another-app-is-focused-when-off = Utilizza le scorciatoie vocali mentre è attiva un'altra app. Quando sono disattivate, le scorciatoie funzionano solo mentre Serein è concentrato.
 
 ## crates/ui/src/lib.rs
@@ -1922,14 +1918,6 @@ messaging-permissions-messaging-permissions-settings-try-again = Riprova
 messaging-permissions-messaging-permissions-settings-your-account-uses-a-custom-in-game-dm-setting-select = Il tuo account utilizza un'impostazione DM personalizzata nel gioco. Seleziona un'opzione per sostituirlo.
 # Context: messaging_permissions_settings
 messaging-permissions-messaging-permissions-settings-your-account-uses-a-custom-spam-filter-setting-select-an = Il tuo account utilizza un'impostazione personalizzata del filtro antispam. Seleziona un'opzione per sostituirlo.
-# Context: label
-messaging-permissions-tab-connected-games = Giochi connessi
-# Context: label
-messaging-permissions-tab-direct-messages = Messaggi diretti
-# Context: label
-messaging-permissions-tab-friend-requests = Richieste di amicizia
-# Context: label
-messaging-permissions-tab-spam = Filtri anti-spam
 
 ## crates/ui/src/notification_settings.rs
 # Context: notification_settings
@@ -1947,21 +1935,15 @@ notification-settings-notification-settings-enable-unread-message-badge = Abilit
 # Context: notification_settings
 notification-settings-notification-settings-for-per-channel-or-per-server-notifications-right-click-the = Per le notifiche per canale o per server, fare clic con il pulsante destro del mouse sul canale o sul server e selezionare Impostazioni di notifica.
 # Context: notification_settings
-notification-settings-notification-settings-open = Aprire
-# Context: notification_settings
 notification-settings-notification-settings-preview-sound = Anteprima del suono
 # Context: notification_settings
 notification-settings-notification-settings-push-to-talk-activate = Spingi per parlare: attiva
 # Context: notification_settings
 notification-settings-notification-settings-push-to-talk-deactivate = Spingi per parlare: disattiva
 # Context: notification_settings
-notification-settings-notification-settings-ringtones-call-devices-and-microphone-processing = Suonerie, dispositivi di chiamata ed elaborazione microfonica.
-# Context: notification_settings
 notification-settings-notification-settings-shows-a-red-badge-on-the-app-icon-when-you = Mostra un badge rosso sull'icona dell'app quando sono presenti messaggi non letti.
 # Context: notification_settings
 notification-settings-notification-settings-sound-volume = Volume del suono
-# Context: notification_settings
-notification-settings-notification-settings-voice-video = Voce e video
 # Context: label
 notification-settings-tab-badges = Distintivi
 # Context: label
@@ -2034,6 +2016,12 @@ polls-card-end-confirm = Terminare questo sondaggio per tutti?
 polls-card-end-now = Termina ora
 # Context: card
 polls-card-end-poll = Termina sondaggio
+# Context: voters
+polls-voters-view = Mostra votanti
+# Context: voters
+polls-voters-loading = Caricamento votanti…
+# Context: voters
+polls-voters-none = Nessuno ha votato per questa risposta.
 # Context: creator
 polls-creator-title = Crea un sondaggio
 # Context: creator
@@ -2367,7 +2355,7 @@ reactions-show-users-reactions = Reazioni
 # Context: show_users
 reactions-show-users-retry = Riprova
 # Context: show_users
-reactions-show-users-showing-the-first-1-000-reactions = Mostrando le prime 1.000 reazioni.
+reactions-show-users-too-long = Questo elenco è troppo lungo per mostrare tutti.
 
 ## crates/ui/src/reading.rs
 # Context: chat_reading_settings
@@ -2413,6 +2401,10 @@ reading-chat-reading-settings-middle-click-scrolling-description = Premi la rote
 reading-chat-reading-settings-compact-message-spacing = Spaziatura compatta dei messaggi
 # Context: chat_reading_settings
 reading-chat-reading-settings-tighter-gaps-between-message-groups = Spazi ridotti tra i gruppi di messaggi mostrano più messaggi sullo schermo.
+# Context: chat_reading_settings
+reading-chat-reading-settings-show-avatars-in-compact-mode = Mostra avatar in modalità compatta
+# Context: chat_reading_settings
+reading-chat-reading-settings-show-avatars-in-compact-mode-description = Piccoli avatar degli autori accanto ai nomi utente quando la modalità compatta è attiva.
 # Context: chat_reading_settings
 reading-chat-reading-settings-visible-chat-gifs-play-automatically = Le GIF di chat visibili vengono riprodotte automaticamente. Se è disattivato, una GIF si riproduce quando ci passi sopra con il puntatore o la apri.
 # Context: layout_settings
@@ -3711,8 +3703,6 @@ settings-chat-settings-show-channels-you-cannot-currently-access = Mostra i cana
 # Context: chat_settings
 settings-chat-settings-show-hidden-channels = Mostra canali nascosti
 # Context: chat_settings
-settings-chat-settings-emoji = Emoji
-# Context: chat_settings
 settings-chat-settings-suggest-nitro-emojis = Suggerisci emoji che richiedono Nitro
 # Context: chat_settings
 settings-chat-settings-suggest-nitro-emojis-description = Proponi emoji animate e di altri server nei suggerimenti : e nel selettore senza Nitro. Se disattivato, vengono nascoste dai suggerimenti e bloccate nel selettore.
@@ -4204,6 +4194,8 @@ updates-update-settings-copy-system-and-client-environment-details-formatted-for
 # Context: update_settings
 updates-update-settings-could-not-load-or-save-update-preferences-changes-may-not = Impossibile caricare o salvare le preferenze di aggiornamento. Le modifiche potrebbero non sopravvivere al riavvio.
 # Context: update_settings
+updates-update-settings-macos-is-running-a-temporary-copy-of-serein-not-the-copy-in-your-applications-folder-quit-serein-then-in-finder-drag-the-original-serein-app-in-downloads-or-wherever-the-download-was-unpacked-into-applications-replacing-the-copy-there-if-asked-and-open-serein-from-applications-moving-the-app-while-serein-is-running-or-with-terminal-commands = macOS sta eseguendo una copia temporanea di Serein, non la copia nella cartella Applicazioni. Esca da Serein, poi sposti la Serein.app originale (in Download o ovunque sia stato decompresso il download) in Applicazioni con il Finder, oppure la sposti fuori e di nuovo dentro con il Finder se è già in Applicazioni; può anche scaricare una copia nuova dalla pagina delle versioni di Serein e spostarla in Applicazioni. Non sostituisca un’installazione più recente con un download più vecchio. Apra poi Serein da Applicazioni. Spostare l’applicazione mentre Serein è in esecuzione, o con comandi del Terminale, non serve.
+# Context: update_settings
 updates-update-settings-download-update = Scarica l'aggiornamento
 # Context: update_settings
 updates-update-settings-download-updates-in-the-background-restart-when-you-are-ready = Scarica gli aggiornamenti in background. Ricomincia quando sei pronto. Serein controlla ancora all'avvio e periodicamente quando è disattivato.
@@ -4261,6 +4253,11 @@ updates-update-settings-timings-stages-and-failures-in-one-local-file-no-account
 updates-update-log-in-this-update = In questo aggiornamento
 # Context: update_settings
 updates-update-settings-update-checks-are-disabled-in-debug-builds = I controlli degli aggiornamenti sono disabilitati nelle build di debug.
+
+updates-helper-exited-with-code = L’assistente di aggiornamento si è chiuso prima di essere pronto (codice di uscita { $code }). Serein resterà aperto.
+updates-helper-exited = L’assistente di aggiornamento si è chiuso prima di essere pronto. Serein resterà aperto.
+updates-helper-did-not-start-within-seconds = L’assistente di aggiornamento non si è avviato entro { $seconds } secondi. Serein resterà aperto.
+updates-helper-output = Output dell’assistente: { $output }
 
 ## crates/ui/src/user_menu.rs
 # Context: contents
@@ -4937,7 +4934,6 @@ settings-text-replace-move-up = Sposta regola su
 settings-text-replace-move-down = Sposta regola giù
 settings-text-replace-delete = Elimina regola
 settings-text-replace-add = Aggiungi sostituzione
-settings-message-authors = Autori dei messaggi
 settings-motion = Movimento
 settings-reduce-motion = Riduci movimento
 settings-reduce-motion-description = Menu, finestre di dialogo e pannelli compaiono subito, senza ingrandirsi, scorrere o sfumare.
@@ -5237,6 +5233,24 @@ badges-hide-levels = Nascondi livelli
 badges-manage = Gestisci i badge
 page-language-time = Lingua e ora
 description-language-time = Lingua dell'interfaccia e formato dell'ora.
+page-quick = Impostazioni rapide
+description-quick = Le impostazioni modificate più spesso, in un unico posto.
+page-accessibility = Accessibilità
+description-accessibility = Dimensione del testo, densità, zoom e movimento.
+settings-search-accessibility-keywords = carattere tipografico scorrimento animazioni spaziatura
+section-experience = Esperienza
+settings-related = Impostazioni correlate
+settings-preview-first = Ecco come appariranno i tuoi messaggi.
+settings-preview-second = Una seconda riga mostra la spaziatura.
+settings-preview-third = Ed ecco un link:
+settings-accessibility-density = Densità visiva
+settings-accessibility-reset = Reimposta accessibilità
+settings-more-sounds = Mostra altri {$count} suoni
+settings-more-sounds-description = Microfono, audio, chiamate, videocamera e condivisione schermo
+settings-cosmetics-choose = Scegli cosa mostrare
+settings-cosmetics-choose-description = Decorazioni, targhette, effetti, stili dei nomi e tag dei server
+settings-voice-advanced = Impostazioni voce avanzate
+settings-voice-advanced-description = Qualità del microfono e passaggio tra chiamate
 time-format-group = Formato ora
 time-format-auto = Automatico
 time-format-12-hour = 12 ore
@@ -5830,6 +5844,7 @@ server-audit-log-not-provided = Non fornito
 voice-stop-watching-this-stream = Smetti di guardare questa diretta
 voice-connecting-to-stream = Connessione alla diretta…
 voice-screen-share-requirements = La condivisione schermo richiede una chiamata connessa e l'autorizzazione video su un desktop supportato.
+voice-screen-share-system-audio-failed = L'audio di sistema si è fermato; il video continuerà senza audio. Controlla il dispositivo di uscita.
 markdown-unknown-game = Gioco sconosciuto ({ $id })
 markdown-user-fallback = Utente { $id }
 markdown-copy-code = Copia codice
@@ -6389,6 +6404,7 @@ notification-settings-sound-viewer-joined-stream = Uno spettatore si è unito al
 
 # Keyboard shortcut action labels and help
 keybinds-action-show-shortcuts = Mostra l’elenco delle scorciatoie da tastiera
+keybinds-action-open-settings = Apri impostazioni
 keybinds-action-switch-conversation = Cambia conversazione
 keybinds-action-search-conversation = Cerca nella conversazione corrente
 keybinds-action-close-overlay = Chiudi impostazioni o finestra di dialogo
@@ -6487,6 +6503,8 @@ extensions-ui-description-anonymise-file-names = Assegna nomi casuali ai file al
 extensions-ui-description-clear-urls = Rimuove automaticamente gli elementi di tracciamento dagli URL inviati. Disponibile su tutte le piattaforme.
 extensions-ui-description-copy-emoji-markdown = Copia emoji dal selettore e dalle reazioni come testo formattato, ad esempio <:blobcatcozy:1026533070955872337>.
 extensions-ui-description-reverse-image-search = Cerca immagini con Google Lens, Bing, Yandex, TinEye o SauceNAO dal menu contestuale.
+extensions-ui-description-thinner-dark-text = Disegna il testo chiaro su sfondi scuri senza ispessirne i bordi, più simile a un browser web.
+extensions-ui-description-light-text = Disegna il testo normale con una variante più sottile del carattere, se disponibile, in modalità chiara e scura.
 extensions-ui-description-message-delete-protector = Mantiene in rosso i messaggi già visti nella sessione dopo l’eliminazione. Vengono cancellati alla disattivazione o disconnessione.
 voice-settings-suppression-low = Bassa
 voice-settings-suppression-high = Alta
@@ -6592,6 +6610,7 @@ sign-in-status-connecting = Connessione a Discord…
 sign-in-status-reconnecting = Riconnessione a Discord…
 sign-in-status-waiting = In attesa dell’accesso a Discord
 sign-in-status-crashed = La finestra di accesso si è chiusa inaspettatamente. Riprova.
+sign-in-status-webkit = Per aprire questa finestra serve WebKitGTK 6.0. Installalo e riprova.
 sign-in-status-incomplete = Accesso non completato. Riprova.
 sign-in-status-expired = La sessione è scaduta. Accedi di nuovo.
 sign-in-status-challenged = Discord richiede una verifica di sicurezza che Serein non può eseguire. Completala nell’app ufficiale.
@@ -6678,6 +6697,8 @@ server-boost-needs-two = Si sblocca al livello 2
 server-boost-needs-three = Si sblocca al livello 3
 server-boost-progress = Mostra la barra dei boost
 server-boost-progress-detail = La barra appare sotto il nome del server nell'elenco dei canali.
+server-boost-banner-picker-title = Scegli il banner del server
+server-boost-splash-picker-title = Scegli lo sfondo dell’invito
 server-boost-banner = Sfondo del banner del server
 server-boost-banner-detail = Mostrato in cima all'elenco dei canali.
 server-boost-banner-size = Almeno 960×540, in formato 16:9. PNG o JPEG.
@@ -6694,6 +6715,7 @@ server-boost-vanity-save = Imposta link
 server-soundboard-title = Soundboard
 server-soundboard-subtitle = Carica reazioni sonore che chiunque in questo server può riprodurre nei canali vocali.
 server-soundboard-upload = Carica suono
+server-soundboard-picker-title = Scegli un suono
 server-soundboard-sounds = Suoni
 server-soundboard-slots = { $free } slot liberi su { $total }
 server-soundboard-empty = Nessun suono
@@ -7092,3 +7114,15 @@ forum-settings-module-1-week = 1 settimana
 forum-settings-module-24-hours = 24 ore
 forum-settings-module-3-days = 3 giorni
 composer-placeholder-voice = Messaggio in { $channel }
+server-file-picker-busy = Chiudi prima la finestra di selezione file precedente.
+server-file-preparation-interrupted = La preparazione del file è stata interrotta. Selezionalo di nuovo.
+server-file-open-error = Impossibile aprire il file selezionato.
+server-file-regular-required = Seleziona un file normale.
+server-file-read-error = Impossibile leggere il file selezionato.
+server-file-image-format = Seleziona un’immagine in formato PNG, JPEG, GIF o WebP.
+server-file-image-decode-error = Il formato dell’immagine non è supportato oppure l’immagine è troppo grande.
+server-file-image-prepare-error = Impossibile preparare l’immagine.
+server-file-manage-denied = Non puoi più gestire questo server.
+server-guide-response-invalid = La risposta relativa alla guida del server non era valida.
+server-guide-queue-error = Impossibile mettere in coda la richiesta relativa alla guida del server. Riprova.
+server-members-ban-partial-error = Discord non ha potuto bannare alcuni dei membri selezionati.

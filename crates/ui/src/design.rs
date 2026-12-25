@@ -66,7 +66,7 @@ pub enum Variant {
 	/// The house palette: neutral grey surfaces, following the light/dark preference.
 	#[default]
 	Standard = 0,
-	/// Deep black surfaces for OLED displays; plain white in light mode.
+	/// Deep black surfaces for OLED displays; near-white in light mode.
 	Eclipse = 1,
 	/// Blue-grey surfaces.
 	Slate = 2,
@@ -385,7 +385,7 @@ pub fn builtin_colors(dark: bool, variant: Variant) -> Palette {
 		Variant::Standard => light_common(
 			rgb(0xe4e4e7),
 			rgb(0xf2f2f4),
-			Color32::WHITE,
+			rgb(0xfcfcfc),
 			rgb(0xebebee),
 			rgb(0xe8e8eb),
 			rgb(0xdadade),
@@ -401,9 +401,9 @@ pub fn builtin_colors(dark: bool, variant: Variant) -> Palette {
 			rgb(0x1c1c20),
 		),
 		Variant::Eclipse => light_common(
-			Color32::WHITE,
-			rgb(0xfafafb),
-			rgb(0xfafafb),
+			rgb(0xf4f4f6),
+			rgb(0xf8f8fa),
+			rgb(0xfcfcfc),
 			rgb(0xf0f0f2),
 			rgb(0xefeff1),
 			rgb(0xe2e2e6),
@@ -1086,7 +1086,7 @@ fn customize(mut palette: Palette, primary: Option<[u8; 3]>) -> Palette {
 	palette
 }
 /// Whichever of a light or dark tint of `base` reads better against `background`.
-fn readable_tint(base: Color32, background: Color32) -> Color32 {
+pub(crate) fn readable_tint(base: Color32, background: Color32) -> Color32 {
 	let light = base.lerp_to_gamma(Color32::WHITE, 0.55);
 	let dark = base.lerp_to_gamma(Color32::BLACK, 0.45);
 	if contrast(light, background) >= contrast(dark, background) {
@@ -1094,6 +1094,20 @@ fn readable_tint(base: Color32, background: Color32) -> Color32 {
 	} else {
 		dark
 	}
+}
+/// `accent` as small text: the accent itself is a fill (buttons, selection), and several
+/// presets' accents sit below 4.5:1 as 10pt labels on their own surfaces (the default
+/// accent is 4.43:1 on light `chat`, 3.82:1 on light `raised`). Tint it toward whichever
+/// of black/white reads better on the surface actually painted: settings pages drop the
+/// raised card, so their rows sit on `chat`; everywhere else on `raised`.
+pub fn accent_text_on_raised(ui: &egui::Ui) -> Color32 {
+	let p = palette(ui);
+	let surface = if crate::settings_page::active() {
+		p.chat
+	} else {
+		p.raised
+	};
+	readable_tint(p.accent, surface)
 }
 pub(crate) fn theme_preview_palette(ui: &egui::Ui, theme: &extensions::Theme) -> Palette {
 	let base = builtin_colors(ui.visuals().dark_mode, variant());
@@ -1124,7 +1138,10 @@ fn desktop_shows_through(ui: &egui::Ui) -> bool {
 	enabled && transparency > 0 && ui.layer_id() == egui::LayerId::background()
 }
 /// Give the main window's stock buttons, fields and separators the composer's [`glass`], so none
-/// stands out as a solid bar while the desktop shows through.
+/// stands out as a solid bar while the desktop shows through. `hovered`/`active.fg_stroke` stay
+/// readable: every hovered control (the inline add-reaction pill included) paints its icon from
+/// them, so the panel resize line cannot borrow them. It takes [`resize_line_edge`] instead,
+/// which the navigation panel passes to egui's `Panel::resize_line_stroke`.
 pub fn frost_controls(ui: &mut egui::Ui) {
 	if !desktop_shows_through(ui) {
 		return;
@@ -1136,6 +1153,32 @@ pub fn frost_controls(ui: &mut egui::Ui) {
 	visuals.widgets.inactive.bg_fill = fill;
 	visuals.widgets.inactive.weak_bg_fill = fill;
 	visuals.widgets.noninteractive.bg_stroke = edge;
+}
+/// Strokes of the panel resize line (the draggable separator between columns): idle,
+/// then hover/drag.
+///
+/// Opaque themes match the sidebar/chat header rules at idle (`palette.border`) and
+/// keep visible hover/drag feedback (`palette.text_strong`, the stock active stroke).
+/// Once the desktop shows through, `palette.border` already collapses to a faint
+/// hairline and the stock idle stroke (`noninteractive.bg_stroke`, frosted by
+/// [`frost_controls`]) matches it, but egui fades hover toward `hovered.fg_stroke` and
+/// drags with `active.fg_stroke` — strokes every hovered control also reads for its
+/// glyph, so they must stay at full strength. Paint the accent treatment here instead:
+/// the theme accent at reduced alpha over transparency, faint in every state but
+/// recognisably the line being dragged. Pass the pair to egui's
+/// `Panel::resize_line_stroke`, which honours the idle stroke only where the separator
+/// line is shown; unset panels keep the stock strokes.
+pub fn resize_line_edge(ui: &egui::Ui) -> (Stroke, Stroke) {
+	let palette = palette(ui);
+	if desktop_shows_through(ui) {
+		let edge = Stroke::new(1.0, palette.accent.gamma_multiply(0.55));
+		(edge, edge)
+	} else {
+		(
+			Stroke::new(1.0, palette.border),
+			Stroke::new(1.0, palette.text_strong),
+		)
+	}
 }
 pub fn palette_for(ctx: &egui::Context) -> Palette {
 	control_colors(ctx.theme() == egui::Theme::Dark, variant())
@@ -1400,6 +1443,23 @@ pub fn ink_family(ui: &egui::Ui, weight: Weight, text: Color32, surface: Color32
 
 /// Coverage ramp for light text on dark surfaces; [`apply`] gives it to dark mode.
 const DARK_RAMP: FontColorTransferFunction = FontColorTransferFunction::Gamma(0.5);
+/// Raw glyph coverage, closer to a browser's rendering; the `thin_dark_text` tweak selects it.
+const THIN_DARK_RAMP: FontColorTransferFunction = FontColorTransferFunction::Gamma(1.0);
+
+fn thin_dark_text(ctx: &egui::Context) -> bool {
+	crate::interface_tweaks::on(ctx, extensions::InterfaceTweak::ThinDarkText)
+}
+
+/// Restyles when the published `thin_dark_text` tweak no longer matches the dark style.
+pub(crate) fn sync_thin_dark_text(ctx: &egui::Context) {
+	let style = ctx.style_of(egui::Theme::Dark);
+	let thin = style.visuals.text_options.color_transfer_function == THIN_DARK_RAMP;
+	if thin != thin_dark_text(ctx) {
+		apply(ctx);
+		// This pass already started with the old ramp.
+		ctx.request_repaint();
+	}
+}
 
 /// Installs or drops the on-accent faces to match the active palette. [`crate::fonts::install`]
 /// runs this at the end of every pass, since an appearance or accent change does not always
@@ -1522,7 +1582,11 @@ pub fn apply(ctx: &egui::Context) {
 		style.visuals.text_options.font_hinting = false;
 		style.visuals.text_options.subpixel_binning = true;
 		style.visuals.text_options.color_transfer_function = if theme == egui::Theme::Dark {
-			DARK_RAMP
+			if thin_dark_text(ctx) {
+				THIN_DARK_RAMP
+			} else {
+				DARK_RAMP
+			}
 		} else {
 			FontColorTransferFunction::Off
 		};
@@ -1657,7 +1721,8 @@ pub fn window_drag(ui: &mut egui::Ui, rect: egui::Rect) {
 /// resize direction and cursor. On Windows the top-right caption area is
 /// excluded so corner clicks reach Close; the east handle starts below
 /// [`WINDOW_CAPTION_HEIGHT`], covering the tallest caption strip, and the
-/// north-east handle is empty. Linux's inset header bar buttons leave that corner free.
+/// north-east handle is empty. On Linux it is only the 8 pt strip right of Close,
+/// which ends 8 pt from the right edge, so diagonal resize survives there.
 pub(crate) fn resize_handles(
 	rect: egui::Rect,
 ) -> [(egui::Rect, egui::ResizeDirection, egui::CursorIcon); 8] {
@@ -1667,6 +1732,10 @@ pub(crate) fn resize_handles(
 	let corner = 12.0;
 	let (north_end, east_start) = if cfg!(target_os = "windows") {
 		(WINDOW_CONTROLS_WIDTH, WINDOW_CAPTION_HEIGHT)
+	} else if cfg!(target_os = "linux") {
+		// The GTK buttons' trailing 8 pt is the only strip right of Close, so the
+		// north handle ends there and the corner cell starts there.
+		(8.0, corner)
 	} else {
 		(corner, corner)
 	};
@@ -1709,7 +1778,12 @@ pub(crate) fn resize_handles(
 		),
 		(
 			if cfg!(target_os = "windows") {
+				// Windows caption buttons fill the corner.
 				egui::Rect::NOTHING
+			} else if cfg!(target_os = "linux") {
+				// Only the 8 pt strip right of Close (which ends 8 pt from the right
+				// edge), so diagonal resize survives without covering the button.
+				rect_at([r - 8.0, t], [r, t + corner])
 			} else {
 				rect_at([r - corner, t], [r, t + corner])
 			},
@@ -2693,6 +2767,23 @@ mod tests {
 				let visuals = ui.visuals();
 				assert_eq!(palette(ui).border.a() < 255, see_through);
 				assert_eq!(visuals.widgets.inactive.weak_bg_fill.a() < 255, see_through);
+				// Only the idle resize stroke frosts. Hovered/dragged glyph strokes (the
+				// add-reaction pill reads them) stay opaque; the resize line itself
+				// takes the accent edge from `resize_line_edge` instead.
+				assert_eq!(
+					visuals.widgets.noninteractive.bg_stroke.color.a() < 255,
+					see_through
+				);
+				assert_eq!(visuals.widgets.hovered.fg_stroke.color.a(), 255);
+				assert_eq!(visuals.widgets.active.fg_stroke.color.a(), 255);
+				let (idle_line, hot_line) = resize_line_edge(ui);
+				if see_through {
+					assert_eq!(idle_line.color, palette(ui).accent.gamma_multiply(0.55));
+					assert_eq!(hot_line.color, palette(ui).accent.gamma_multiply(0.55));
+				} else {
+					assert_eq!(idle_line.color, palette(ui).border);
+					assert_eq!(hot_line.color, palette(ui).text_strong);
+				}
 				egui::Area::new(egui::Id::unique("popup")).show(ui.ctx(), |ui| {
 					assert_eq!(palette(ui).border.a(), 255);
 					assert_eq!(ui.visuals().widgets.inactive.weak_bg_fill.a(), 255);
@@ -2944,7 +3035,7 @@ pub fn switch(
 	let text_width = (width - 64.0).max(80.0);
 	let title = ui.painter().layout(
 		label.to_owned(),
-		FontId::new(16.0, medium_family(ui.ctx())),
+		FontId::new(15.0, medium_family(ui.ctx())),
 		p.text_strong,
 		text_width,
 	);
@@ -3338,7 +3429,11 @@ pub fn list_height(ui: &egui::Ui, reserved: f32) -> f32 {
 }
 
 /// Rounded settings card that groups related rows on the raised surface.
+/// A settings page already separates its sections, so there the rows stand without a box.
 pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+	if crate::settings_page::active() {
+		return ui.scope(add).inner;
+	}
 	let p = palette(ui);
 	egui::Frame::new()
 		.fill(p.raised)
@@ -4101,12 +4196,10 @@ pub fn slider<T: egui::emath::Numeric>(
 	let hot = enabled && (response.hovered() || response.dragged() || response.has_focus());
 	let alpha = if enabled { 1.0 } else { 0.4 };
 	let painter = ui.painter();
-	painter.rect_filled(track, 3, p.border.gamma_multiply(alpha));
-	painter.rect_filled(
-		track.with_max_x(knob.x.max(track.left())),
-		3,
-		p.accent.gamma_multiply(alpha),
-	);
+	// The bar lines up with the text above it; the knob stops where it would stick out.
+	let bar = track.expand2(egui::vec2(9.0, 0.0));
+	painter.rect_filled(bar, 3, p.border.gamma_multiply(alpha));
+	painter.rect_filled(bar.with_max_x(knob.x), 3, p.accent.gamma_multiply(alpha));
 	if hot {
 		painter.circle_filled(knob, 13.0, p.accent.gamma_multiply(0.18));
 	}
@@ -4258,16 +4351,23 @@ pub fn slider_row<T: egui::emath::Numeric>(
 	let title = crate::i18n::translate_if_key(title);
 	let detail = detail.map(crate::i18n::translate_if_key);
 	let p = palette(ui);
-	ui.spacing_mut().item_spacing.y = 4.0;
-	ui.add(egui::Label::new(medium(ui, &title, 15.0).color(p.text_strong)).wrap());
-	if let Some(detail) = detail {
-		ui.add(egui::Label::new(RichText::new(detail).size(13.0).color(p.muted)).wrap());
-	}
-	slider(ui, value, range, suffix)
+	ui.vertical(|ui| {
+		ui.spacing_mut().item_spacing.y = 4.0;
+		ui.add(egui::Label::new(medium(ui, &title, 15.0).color(p.text_strong)).wrap());
+		if let Some(detail) = detail {
+			ui.add(egui::Label::new(RichText::new(detail).size(13.0).color(p.muted)).wrap());
+		}
+		slider(ui, value, range, suffix)
+	})
+	.inner
 }
 
 /// Hairline between rows inside a [`card`], with the card's vertical rhythm.
 pub fn card_divider(ui: &mut egui::Ui) {
+	if crate::settings_page::active() {
+		ui.add_space(4.0);
+		return;
+	}
 	let p = palette(ui);
 	ui.add_space(6.0);
 	let (rect, _) =
@@ -4280,10 +4380,39 @@ pub fn card_divider(ui: &mut egui::Ui) {
 /// Card body with a group title above it, the way every settings page introduces a group.
 pub fn group<R>(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
 	let title = crate::i18n::translate_if_key(title);
-	let p = palette(ui);
-	ui.add_space(4.0);
-	ui.label(eyebrow(ui, title, p.muted));
+	if crate::settings_page::active() {
+		crate::settings_page::heading(ui, &title, |_| {});
+	} else {
+		let p = palette(ui);
+		ui.add_space(4.0);
+		ui.label(eyebrow(ui, title, p.muted));
+	}
 	card(ui, add)
+}
+/// [`group`] with a quiet reset beside its title. Returns whether the reset was clicked.
+pub fn group_with_reset(
+	ui: &mut egui::Ui,
+	title: &str,
+	reset: &str,
+	add: impl FnOnce(&mut egui::Ui),
+) -> bool {
+	let title = crate::i18n::translate_if_key(title);
+	let clicked = if crate::settings_page::active() {
+		crate::settings_page::heading(ui, &title, |ui| text_action(ui, reset).clicked())
+	} else {
+		let p = palette(ui);
+		ui.add_space(4.0);
+		ui.horizontal(|ui| {
+			ui.label(eyebrow(ui, title, p.muted));
+			ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+				text_action(ui, reset).clicked()
+			})
+			.inner
+		})
+		.inner
+	};
+	card(ui, add);
+	clicked
 }
 
 /// Syntax colours for fenced code blocks: one dark and one light set, tuned to stay legible
